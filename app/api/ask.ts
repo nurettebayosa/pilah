@@ -3,7 +3,9 @@
  * The key stays server-side. The answer is validated against the unit's category list, so the model
  * can never invent a category or a price. Best-effort per-IP rate limit (per warm instance).
  */
-import taxonomy from '../src/taxonomy.json' with { type: 'json' }
+// No import attribute: this is an Edge function, bundled with the JSON inlined, and Vercel's bundler
+// rejects `with { type: 'json' }`.
+import taxonomy from '../src/taxonomy.json'
 
 const CATEGORIES = taxonomy.ledger_categories.map((c) => c.key)
 const MAX_BYTES = 900_000

@@ -70,6 +70,6 @@ That the hard part of a ledger isn't the hashing, it's being precise about who c
 
 ## Try it
 
-- App: {URL}. Tap "Explore with demo data", then Reports → Ledger & backup for the tamper lab.
+- App: https://pilah-iota.vercel.app. Tap "Explore with demo data", then Reports → Ledger & backup for the tamper lab.
 - Code: {REPO}
 - Sources: research/IMPACT.md

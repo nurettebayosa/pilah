@@ -14,7 +14,7 @@ Pilah replaces the exercise book with:
 
 The interface is in Bahasa Indonesia and English and switches with one tap.
 
-**Try it:** _link added at deploy_ · **Video:** _link added at submission_
+**Try it:** https://pilah-iota.vercel.app (tap "Explore with demo data") · **Video:** _link added at submission_
 
 ## Why it is built this way
 
