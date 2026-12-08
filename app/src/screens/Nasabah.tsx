@@ -7,6 +7,7 @@ import { append, withdraw } from '../ledger/store'
 import { dateTime, kg, percent, rupiah, serial } from '../ui/format'
 import { Nota } from '../ui/Nota'
 import { Button, Empty, Field, Pager, paginate, Sheet } from '../ui/ui'
+import { usePin } from '../ui/PinGate'
 
 const PAGE = 20
 
@@ -226,8 +227,10 @@ function WithdrawForm({ m, onDone }: { m: MemberState; onDone: () => void }) {
   const [error, setError] = useState('')
   const amount = parseRupiah(text)
   const over = amount !== null && amount > m.balance
+  const askPin = usePin()
   const submit = async () => {
     if (!amount || amount <= 0 || over) return
+    if (!(await askPin())) return
     setBusy(true); setError('')
     try { await withdraw(m.member_id, amount, note.trim() || undefined); onDone() }
     catch (e) { setError((e as Error).message) } finally { setBusy(false) }
@@ -267,8 +270,10 @@ function CorrectionForm({ m, book, onDone }: { m: MemberState; book: BookRow[]; 
   const abs = parseRupiah(text)
   const amount = abs ? (dir === 'kurang' ? -abs : abs) : 0
   const ok = !!fixes && !!abs && abs > 0 && reason.trim().length >= 5 && m.balance + amount >= 0
+  const askPin = usePin()
   const submit = async () => {
     if (!ok) return
+    if (!(await askPin())) return
     setBusy(true); setError('')
     try { await append({ type: 'correction', member_id: m.member_id, fixes, amount, reason: reason.trim() }); onDone() }
     catch (e) { setError((e as Error).message) } finally { setBusy(false) }

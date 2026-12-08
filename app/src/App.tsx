@@ -7,6 +7,7 @@ import { Welcome } from './screens/Welcome'
 import { PilahMark } from './ui/Mark'
 import { t, useLang } from './i18n'
 import { LangSwitch } from './ui/LangSwitch'
+import { PinProvider } from './ui/PinGate'
 import './App.css'
 
 const Nasabah = lazy(() => import('./screens/Nasabah'))
@@ -89,5 +90,5 @@ function Shell() {
 export default function App() {
   // Remount on a language change so every t() call and formatter reads the new language.
   const lang = useLang()
-  return <AppProvider key={lang}><Shell /></AppProvider>
+  return <AppProvider key={lang}><PinProvider><Shell /></PinProvider></AppProvider>
 }

@@ -140,6 +140,7 @@
 .spin { animation: spin 0.9s linear infinite; }
 @keyframes spin { to { rotate: 360deg; } }
 
+.input-pin { letter-spacing: 0.4em; font-family: var(--mono); max-inline-size: 12rem; }
 .link-inline { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--carbon); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 .link-btn { background: none; border: 0; padding: var(--s2) 0; color: var(--numerator); cursor: pointer; text-decoration: underline; text-decoration-color: rgb(184 36 28 / 0.4); text-underline-offset: 0.2em; }
 
@@ -311,6 +312,7 @@ select.input { appearance: none; padding-right: 40px; cursor: pointer;
 }
 .sheet-form { display: flex; flex-direction: column; gap: var(--s4); }
 .sheet-title { font-size: var(--t-xl); font-weight: 800; }
+.sheet-title > svg { display: inline-block; vertical-align: -3px; margin-inline-end: 6px; }
 .sheet-lead { color: var(--ink-2); }
 .sheet-actions { display: flex; justify-content: flex-end; gap: var(--s3); flex-wrap: wrap; padding-top: var(--s2); }
 .quick-amounts { display: flex; gap: var(--s2); flex-wrap: wrap; margin-top: calc(var(--s2) * -1); }

@@ -7,6 +7,7 @@ import { fingerprint } from '../ledger/sign'
 import { monthly, semester, toCSV, type MonthRow } from '../report/report'
 import { dateLong, dateTime, kg, monthName, percent, rupiah } from '../ui/format'
 import { Button, Chip, Empty } from '../ui/ui'
+import { usePin } from '../ui/PinGate'
 import { getLang, setLang, t } from '../i18n'
 
 const VIEWS = () => [
@@ -233,6 +234,7 @@ function Book() {
   })
   const file = useRef<HTMLInputElement>(null)
   const fps = useFingerprints(entries)
+  const askPin = usePin()
   const devices = useMemo(() => {
     const m = new Map<string, { n: number; first: string; last: string; tip: string }>()
     for (const e of entries ?? []) {
@@ -249,6 +251,7 @@ function Book() {
     setMsg({ tone: 'ok', text: t(`${f.entries.length} catatan disimpan ke file. Simpan di Google Drive atau kirim ke HP pengurus lain.`, `${f.entries.length} records saved to a file. Keep it in Google Drive or send it to another committee member's phone.`) })
   }
   const doImport = async (fl: File) => {
+    if (!(await askPin())) return
     try {
       const r = await importLog(JSON.parse(await fl.text()) as ExportFile)
       if (r.problems.length) setMsg({ tone: 'danger', text: t(`File ditolak: ${r.problems.length} catatan di file itu tidak cocok dengan sidiknya.`, `File refused: ${r.problems.length} records in it do not match their hashes.`) })

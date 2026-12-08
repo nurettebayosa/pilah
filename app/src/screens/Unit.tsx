@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { categoryLabel, groupLabel, SELLABLE, useApp } from '../app/context'
 import { t } from '../i18n'
 import { LangSwitch } from '../ui/LangSwitch'
+import { hasPin, setPin, usePin } from '../ui/PinGate'
 import { demoEntries, DEMO_UNIT } from '../demo/seed'
 import { append, exportLog, resetUnit } from '../ledger/store'
 import { Button, Field, Sheet } from '../ui/ui'
@@ -25,8 +26,10 @@ export default function Unit() {
     const n = Number(v.replace(/[^\d]/g, ''))
     return v !== '' && Number.isInteger(n) && n !== prices[k] ? [[k, n] as const] : []
   })
+  const askPin = usePin()
   const savePrices = async () => {
     if (!changed.length) return
+    if (!(await askPin())) return
     setBusy(true)
     await append({ type: 'price_set', prices: Object.fromEntries(changed) })
     setDraft({}); setBusy(false); flash(t(`${changed.length} harga baru berlaku untuk setoran berikutnya. Nota lama tetap memakai harga lamanya.`, `${changed.length} new prices apply from the next deposit. Old receipts keep their old prices.`))
@@ -36,6 +39,7 @@ export default function Unit() {
   const [danger, setDanger] = useState<null | 'reset' | 'demo'>(null)
   const [confirm, setConfirm] = useState('')
   const doReset = async () => {
+    if (!(await askPin())) return
     setBusy(true)
     if (danger === 'demo') await resetUnit({ unit_name: t(DEMO_UNIT, 'Sample Waste Bank (demo data)'), demo: await demoEntries() })
     else await resetUnit({ unit_name: isDemo ? '' : unitName })
@@ -110,6 +114,8 @@ export default function Unit() {
         </details>
       </section>
 
+      <PinSettings />
+
       <section className="block">
         <h2 className="block-title">Data</h2>
         <p className="block-help">{t(`${entries?.length ?? 0} catatan di HP ini${isDemo ? ', termasuk data demo' : ''}. Simpan cadangan sebelum menghapus.`, `${entries?.length ?? 0} records on this phone${isDemo ? ', including demo data' : ''}. Save a backup before deleting.`)}</p>
@@ -133,5 +139,43 @@ export default function Unit() {
       </Sheet>
       {saved && <p className="toast" role="status">{saved}</p>}
     </div>
+  )
+}
+
+function PinSettings() {
+  const askPin = usePin()
+  const [has, setHas] = useState<boolean | null>(null)
+  const [a, setA] = useState('')
+  const [b, setB] = useState('')
+  const [msg, setMsg] = useState('')
+  useEffect(() => { hasPin().then(setHas) }, [])
+  const valid = /^\d{4,6}$/.test(a) && a === b
+  const save = async () => {
+    if (!valid || (has && !(await askPin()))) return
+    await setPin(a); setHas(true); setA(''); setB(''); setMsg(t('PIN dipasang.', 'PIN set.'))
+  }
+  const remove = async () => {
+    if (!(await askPin())) return
+    await setPin(null); setHas(false); setMsg(t('PIN dihapus.', 'PIN removed.'))
+  }
+  if (has === null) return null
+  return (
+    <form className="block form-grid" onSubmit={(e) => { e.preventDefault(); save() }}>
+      <h2 className="block-title">{t('PIN petugas', 'Operator PIN')}</h2>
+      <p className="block-help">{has
+        ? t('PIN aktif. Tarik saldo, koreksi, ubah harga, gabung file dan hapus data meminta PIN.', 'PIN is on. Withdrawals, corrections, price changes, merges and deleting data ask for it.')
+        : t('Belum ada PIN. Pasang 4–6 angka supaya tarik saldo dan koreksi tidak bisa dilakukan siapa saja yang memegang HP.', 'No PIN yet. Set 4–6 digits so not just anyone holding the phone can withdraw or correct balances.')}</p>
+      <Field label={has ? t('PIN baru', 'New PIN') : 'PIN'} htmlFor="pin-a">
+        <input id="pin-a" className="input input-pin" type="password" inputMode="numeric" autoComplete="new-password" maxLength={6} value={a} onChange={(e) => setA(e.target.value.replace(/\D/g, ''))} />
+      </Field>
+      <Field label={t('Ulangi PIN', 'Repeat PIN')} htmlFor="pin-b" error={b && a !== b ? t('PIN tidak sama.', 'PINs do not match.') : undefined}>
+        <input id="pin-b" className="input input-pin" type="password" inputMode="numeric" autoComplete="new-password" maxLength={6} value={b} onChange={(e) => setB(e.target.value.replace(/\D/g, ''))} />
+      </Field>
+      <div className="row-actions">
+        <Button type="submit" variant="secondary" disabled={!valid}>{has ? t('Ganti PIN', 'Change PIN') : t('Pasang PIN', 'Set PIN')}</Button>
+        {has && <Button type="button" variant="ghost" onClick={remove}>{t('Hapus PIN', 'Remove PIN')}</Button>}
+      </div>
+      {msg && <p className="notice notice-ok" role="status">{msg}</p>}
+    </form>
   )
 }
