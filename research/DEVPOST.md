@@ -37,7 +37,7 @@ It works fully offline after the first visit, in Bahasa Indonesia and English.
 
 **The detector runs on the phone.** YOLO11n fine-tuned on TACO (annotations CC BY 4.0), with TACO's 60 categories regrouped into 13 classes a waste bank actually prices. It's exported to ONNX and runs in the browser with onnxruntime-web. Serving the app cross-origin isolated lets the runtime use several CPU cores, and a 416-pixel input instead of 640 does the rest: a photo went from about 960 ms to about 220 ms on my laptop, online or offline. Getting threads to work offline took two fixes: serving the runtime unbundled (bundled, its worker threads crash on `document`) and handing the workers their script as a blob, because their own request bypasses the offline cache. On the held-out test split: mAP@50 {MAP50}, model size {SIZE_MB} MB, {PHONE_MS} ms per frame on {PHONE}.
 
-**Offline first.** A PWA with a precached 580 KB shell. The 30 MB runtime and the model are cached only the first time Scan is opened, so a unit on a prepaid data plan pays for them only if it uses the camera. The app asks the browser to keep its storage, and reminds the unit to save a backup once a record has gone a week without one.
+**Offline first.** A PWA with a precached 580 KB shell. The detector runtime (6 MB over the wire) and the model ({MODEL_WIRE_MB} MB) are downloaded and cached only the first time Scan is opened, so a unit on a prepaid data plan pays for them only if it uses the camera. The app asks the browser to keep its storage, and reminds the unit to save a backup once a record has gone a week without one.
 
 Stack: Vite, React, TypeScript, Dexie (IndexedDB), WebCrypto, onnxruntime-web, Ultralytics YOLO11, Vitest, fast-check, one Vercel function for "Ask Pilah".
 
