@@ -1,6 +1,7 @@
 import type { Entry } from '../ledger/ledger'
 import { lineValue } from '../ledger/ledger'
-import { categoryLabel } from '../app/context'
+import { categoryLabel, reasonLabel } from '../app/context'
+import { t } from '../i18n'
 import { dateTime, kg, rupiah, serial } from './format'
 
 type DepositEntry = Entry & { payload: Extract<Entry['payload'], { type: 'deposit' }> }
@@ -14,8 +15,8 @@ export function Nota({ entry, memberName, unitName, balanceAfter, tearing }: {
   const grams = p.lines.reduce((s, l) => s + l.grams, 0)
   const rejected = p.rejected.reduce((s, r) => s + r.grams, 0)
   return (
-    <article className={`nota ${tearing ? 'is-tearing' : ''}`} aria-label={`Nota setoran nomor ${serial(entry.seq)}`}>
-      <div className="nota-stub" aria-hidden>
+    <article className={`nota ${tearing ? 'is-tearing' : ''}`} aria-label={`${t('Nota setoran nomor', 'Deposit receipt number')} ${serial(entry.seq)}`}>
+      <div className="nota-stub" aria-hidden data-label={t('Arsip unit', 'Unit copy')}>
         <span className="nota-stub-no mono">{serial(entry.seq)}</span>
       </div>
       <div className="nota-perf" aria-hidden />
@@ -23,33 +24,33 @@ export function Nota({ entry, memberName, unitName, balanceAfter, tearing }: {
         <header className="nota-head">
           <div>
             <p className="nota-unit">{unitName}</p>
-            <h3 className="nota-title">Nota setoran</h3>
+            <h3 className="nota-title">{t('Nota setoran', 'Deposit receipt')}</h3>
           </div>
           <p className="nota-no"><span>No.</span> <span className="mono">{serial(entry.seq)}</span></p>
         </header>
         <dl className="nota-meta">
-          <div><dt>Nasabah</dt><dd>{memberName}</dd></div>
-          <div><dt>Waktu</dt><dd>{dateTime(entry.ts)}</dd></div>
-          <div><dt>Petugas</dt><dd>{entry.by}</dd></div>
+          <div><dt>{t('Nasabah', 'Member')}</dt><dd>{memberName}</dd></div>
+          <div><dt>{t('Waktu', 'Time')}</dt><dd>{dateTime(entry.ts)}</dd></div>
+          <div><dt>{t('Petugas', 'Operator')}</dt><dd>{entry.by}</dd></div>
         </dl>
         <table className="nota-lines">
-          <thead><tr><th scope="col">Jenis</th><th scope="col" className="r">Berat</th><th scope="col" className="r">Rp/kg</th><th scope="col" className="r">Jumlah</th></tr></thead>
+          <thead><tr><th scope="col">{t('Jenis', 'Type')}</th><th scope="col" className="r">{t('Berat', 'Weight')}</th><th scope="col" className="r col-rate">Rp/kg</th><th scope="col" className="r">{t('Jumlah', 'Amount')}</th></tr></thead>
           <tbody>
             {p.lines.map((l) => (
-              <tr key={l.category}><td>{categoryLabel(l.category)}</td><td className="r">{kg(l.grams)}</td><td className="r">{rupiah(l.price_per_kg)}</td><td className="r">{rupiah(lineValue(l))}</td></tr>
+              <tr key={l.category}><td>{categoryLabel(l.category)}<span className="nota-rate num">{rupiah(l.price_per_kg)}/kg</span></td><td className="r">{kg(l.grams)}</td><td className="r col-rate">{rupiah(l.price_per_kg)}</td><td className="r">{rupiah(lineValue(l))}</td></tr>
             ))}
             {p.rejected.map((r, i) => (
-              <tr key={`r${i}`} className="nota-rejected"><td>Ditolak: {r.reason || categoryLabel(r.category)}</td><td className="r">{kg(r.grams)}</td><td className="r">–</td><td className="r">Rp0</td></tr>
+              <tr key={`r${i}`} className="nota-rejected"><td>{t('Ditolak', 'Rejected')}: {r.reason ? reasonLabel(r.reason) : categoryLabel(r.category)}</td><td className="r">{kg(r.grams)}</td><td className="r col-rate">–</td><td className="r">Rp0</td></tr>
             ))}
           </tbody>
           <tfoot>
-            <tr><th scope="row">Total diterima</th><td className="r">{kg(grams)}</td><td /><td className="r nota-total">{rupiah(total)}</td></tr>
+            <tr><th scope="row">{t('Total diterima', 'Total accepted')}</th><td className="r">{kg(grams)}</td><td className="col-rate" /><td className="r nota-total">{rupiah(total)}</td></tr>
           </tfoot>
         </table>
-        {rejected > 0 && <p className="nota-note">Ditolak {kg(rejected)}. Pilah dari rumah supaya semua bisa dihargai.</p>}
-        {balanceAfter !== undefined && <p className="nota-balance"><span>Saldo sekarang</span><strong className="money">{rupiah(balanceAfter)}</strong></p>}
+        {rejected > 0 && <p className="nota-note">{t(`Ditolak ${kg(rejected)}. Pilah dari rumah supaya semua bisa dihargai.`, `${kg(rejected)} rejected. Sort at home so all of it can be paid for.`)}</p>}
+        {balanceAfter !== undefined && <p className="nota-balance"><span>{t('Saldo sekarang', 'Balance now')}</span><strong className="money">{rupiah(balanceAfter)}</strong></p>}
         <footer className="nota-foot">
-          <span className="mono" title={entry.hash}>Sidik {entry.hash.slice(0, 8)}</span>
+          <span className="mono" title={entry.hash}>{t('Sidik', 'Hash')} {entry.hash.slice(0, 8)}</span>
           <span>{entry.device_id}</span>
         </footer>
       </div>
@@ -61,12 +62,12 @@ export function Nota({ entry, memberName, unitName, balanceAfter, tearing }: {
 export function notaText(entry: DepositEntry, memberName: string, unitName: string, balanceAfter?: number) {
   const p = entry.payload
   const lines = p.lines.map((l) => `• ${categoryLabel(l.category)} ${kg(l.grams)} = ${rupiah(lineValue(l))}`)
-  const rej = p.rejected.map((r) => `• Ditolak (${r.reason || categoryLabel(r.category)}) ${kg(r.grams)}`)
+  const rej = p.rejected.map((r) => `• ${t('Ditolak', 'Rejected')} (${r.reason ? reasonLabel(r.reason) : categoryLabel(r.category)}) ${kg(r.grams)}`)
   const total = p.lines.reduce((s, l) => s + lineValue(l), 0)
   return [
-    `*${unitName}*`, `Nota setoran No. ${serial(entry.seq)}`, `${memberName} · ${dateTime(entry.ts)}`, '',
+    `*${unitName}*`, `${t('Nota setoran', 'Deposit receipt')} No. ${serial(entry.seq)}`, `${memberName} · ${dateTime(entry.ts)}`, '',
     ...lines, ...rej, '', `Total: *${rupiah(total)}*`,
-    ...(balanceAfter !== undefined ? [`Saldo: ${rupiah(balanceAfter)}`] : []),
-    `Sidik: ${entry.hash.slice(0, 8)}`,
+    ...(balanceAfter !== undefined ? [`${t('Saldo', 'Balance')}: ${rupiah(balanceAfter)}`] : []),
+    `${t('Sidik', 'Hash')}: ${entry.hash.slice(0, 8)}`,
   ].join('\n')
 }

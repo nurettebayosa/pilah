@@ -1,12 +1,15 @@
 import { Check, Download, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { SELLABLE, useApp } from '../app/context'
+import { categoryLabel, groupLabel, SELLABLE, useApp } from '../app/context'
+import { t } from '../i18n'
+import { LangSwitch } from '../ui/LangSwitch'
 import { demoEntries, DEMO_UNIT } from '../demo/seed'
 import { append, exportLog, resetUnit } from '../ledger/store'
 import { Button, Field, Sheet } from '../ui/ui'
 import taxonomy from '../taxonomy.json'
 
 const GROUPS = [...new Set(SELLABLE.map((c) => c.group))]
+const WORD = () => t('HAPUS', 'DELETE')
 
 export default function Unit() {
   const { unitName, operator, deviceId, prices, entries, isDemo, setUnitName, setOperator } = useApp()
@@ -26,15 +29,15 @@ export default function Unit() {
     if (!changed.length) return
     setBusy(true)
     await append({ type: 'price_set', prices: Object.fromEntries(changed) })
-    setDraft({}); setBusy(false); flash(`${changed.length} harga baru berlaku untuk setoran berikutnya. Nota lama tetap memakai harga lamanya.`)
+    setDraft({}); setBusy(false); flash(t(`${changed.length} harga baru berlaku untuk setoran berikutnya. Nota lama tetap memakai harga lamanya.`, `${changed.length} new prices apply from the next deposit. Old receipts keep their old prices.`))
   }
-  const flash = (t: string) => { setSaved(t); setTimeout(() => setSaved(''), 5000) }
+  const flash = (text: string) => { setSaved(text); setTimeout(() => setSaved(''), 5000) }
 
   const [danger, setDanger] = useState<null | 'reset' | 'demo'>(null)
   const [confirm, setConfirm] = useState('')
   const doReset = async () => {
     setBusy(true)
-    if (danger === 'demo') await resetUnit({ unit_name: DEMO_UNIT, demo: await demoEntries() })
+    if (danger === 'demo') await resetUnit({ unit_name: t(DEMO_UNIT, 'Sample Waste Bank (demo data)'), demo: await demoEntries() })
     else await resetUnit({ unit_name: isDemo ? '' : unitName })
     setBusy(false); setDanger(null); setConfirm('')
     location.hash = danger === 'demo' ? '#/setor' : '#/unit'
@@ -42,39 +45,44 @@ export default function Unit() {
   const backup = async () => {
     const f = await exportLog()
     const url = URL.createObjectURL(new Blob([JSON.stringify(f)], { type: 'application/json' }))
-    Object.assign(document.createElement('a'), { href: url, download: `pilah-cadangan-${f.exported_at.slice(0, 10)}.json` }).click()
+    Object.assign(document.createElement('a'), { href: url, download: `pilah-${t('cadangan', 'backup')}-${f.exported_at.slice(0, 10)}.json` }).click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   return (
     <div className="screen unit">
       <header className="screen-head">
-        <h1>Unit &amp; harga</h1>
-        <p className="screen-sub">Pengaturan ini tersimpan di HP ini.</p>
+        <h1>{t('Unit & harga', 'Unit & prices')}</h1>
+        <p className="screen-sub">{t('Pengaturan ini tersimpan di HP ini.', 'These settings are kept on this phone.')}</p>
       </header>
+
+      <section className="block unit-lang" aria-labelledby="h-lang">
+        <h2 id="h-lang" className="block-title">Bahasa / Language</h2>
+        <LangSwitch />
+      </section>
 
       <form className="block form-grid" onSubmit={async (e) => {
         e.preventDefault()
-        await setUnitName(name.trim()); await setOperator(op.trim() || 'Petugas'); flash('Tersimpan.')
+        await setUnitName(name.trim()); await setOperator(op.trim() || t('Petugas', 'Operator')); flash(t('Tersimpan.', 'Saved.'))
       }}>
-        <h2 className="block-title">Identitas</h2>
-        <Field label="Nama bank sampah" htmlFor="u-name"><input id="u-name" className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="organization" /></Field>
-        <Field label="Nama petugas di HP ini" htmlFor="u-op" hint="Tercetak di setiap nota sebagai petugas yang mencatat."><input id="u-op" className="input" value={op} onChange={(e) => setOp(e.target.value)} autoComplete="name" /></Field>
-        <p className="field-hint">Kode HP ini: <span className="mono">{deviceId}</span></p>
-        <Button type="submit" variant="secondary" icon={<Check size={20} aria-hidden />} disabled={!name.trim() || (name === unitName && op === operator)}>Simpan identitas</Button>
+        <h2 className="block-title">{t('Identitas', 'Identity')}</h2>
+        <Field label={t('Nama bank sampah', 'Waste bank name')} htmlFor="u-name"><input id="u-name" className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="organization" /></Field>
+        <Field label={t('Nama petugas di HP ini', 'Operator name on this phone')} htmlFor="u-op" hint={t('Tercetak di setiap nota sebagai petugas yang mencatat.', 'Printed on every receipt as the operator who recorded it.')}><input id="u-op" className="input" value={op} onChange={(e) => setOp(e.target.value)} autoComplete="name" /></Field>
+        <p className="field-hint">{t('Kode HP ini:', 'This phone\'s code:')} <span className="mono">{deviceId}</span></p>
+        <Button type="submit" variant="secondary" icon={<Check size={20} aria-hidden />} disabled={!name.trim() || (name === unitName && op === operator)}>{t('Simpan identitas', 'Save identity')}</Button>
       </form>
 
       <section className="block">
         <div className="block-head">
-          <h2 className="block-title">Harga beli per kg</h2>
+          <h2 className="block-title">{t('Harga beli per kg', 'Buying price per kg')}</h2>
         </div>
-        <p className="block-help">Isi sesuai harga pengepul atau bank sampah induk. Harga awal hanya contoh dari daftar harga yang terbit di internet, cek sumbernya di bawah.</p>
+        <p className="block-help">{t('Isi sesuai harga pengepul atau bank sampah induk. Harga awal hanya contoh dari daftar harga yang terbit di internet, cek sumbernya di bawah.', 'Use the prices your collector or parent waste bank pays. The starting prices are only examples from price lists published online; sources are below.')}</p>
         {GROUPS.map((g) => (
           <fieldset key={g} className="weigh-group">
-            <legend>{g}</legend>
+            <legend>{groupLabel(g)}</legend>
             {SELLABLE.filter((c) => c.group === g).map((c) => (
               <div className="price-row" key={c.key}>
-                <label htmlFor={`p-${c.key}`} className="weigh-name">{c.label}</label>
+                <label htmlFor={`p-${c.key}`} className="weigh-name">{categoryLabel(c.key)}</label>
                 <span className="kg-input">
                   <span className="kg-unit kg-unit-lead" aria-hidden>Rp</span>
                   <input id={`p-${c.key}`} className="input input-money" inputMode="numeric" value={draft[c.key] ?? String(prices[c.key] ?? 0)}
@@ -85,13 +93,16 @@ export default function Unit() {
             ))}
           </fieldset>
         ))}
-        <div className="sticky-save">
-          <Button variant="primary" icon={<Check size={20} aria-hidden />} onClick={savePrices} busy={busy} disabled={!changed.length}>
-            {changed.length ? `Simpan ${changed.length} harga` : 'Harga belum diubah'}
-          </Button>
-        </div>
+        {/* Appears once a price is edited, so an idle bar never covers the list. */}
+        {changed.length > 0 && (
+          <div className="sticky-save">
+            <Button variant="primary" icon={<Check size={20} aria-hidden />} onClick={savePrices} busy={busy}>
+              {t(`Simpan ${changed.length} harga`, `Save ${changed.length} prices`)}
+            </Button>
+          </div>
+        )}
         <details className="sources">
-          <summary>Sumber harga contoh</summary>
+          <summary>{t('Sumber harga contoh', 'Sources for the example prices')}</summary>
           <ul>{(taxonomy.price_sources as string[]).map((s) => {
             const at = s.indexOf(': http'); const name = at > 0 ? s.slice(0, at) : s; const url = at > 0 ? s.slice(at + 2) : ''
             return <li key={s}>{url ? <a href={url} target="_blank" rel="noreferrer">{name}</a> : name}</li>
@@ -101,22 +112,22 @@ export default function Unit() {
 
       <section className="block">
         <h2 className="block-title">Data</h2>
-        <p className="block-help">{entries?.length ?? 0} catatan di HP ini{isDemo ? ', termasuk data demo' : ''}. Simpan cadangan sebelum menghapus.</p>
+        <p className="block-help">{t(`${entries?.length ?? 0} catatan di HP ini${isDemo ? ', termasuk data demo' : ''}. Simpan cadangan sebelum menghapus.`, `${entries?.length ?? 0} records on this phone${isDemo ? ', including demo data' : ''}. Save a backup before deleting.`)}</p>
         <div className="row-actions">
-          <Button variant="secondary" icon={<Download size={20} aria-hidden />} onClick={backup}>Simpan cadangan</Button>
-          <Button variant="ghost" onClick={() => setDanger('demo')}>Muat data demo</Button>
-          <Button variant="danger" icon={<Trash2 size={20} aria-hidden />} onClick={() => setDanger('reset')}>Hapus semua catatan</Button>
+          <Button variant="secondary" icon={<Download size={20} aria-hidden />} onClick={backup}>{t('Simpan cadangan', 'Save backup')}</Button>
+          <Button variant="ghost" onClick={() => setDanger('demo')}>{t('Muat data demo', 'Load demo data')}</Button>
+          <Button variant="danger" icon={<Trash2 size={20} aria-hidden />} onClick={() => setDanger('reset')}>{t('Hapus semua catatan', 'Delete all records')}</Button>
         </div>
       </section>
 
-      <Sheet open={!!danger} onClose={() => { setDanger(null); setConfirm('') }} title="Konfirmasi hapus">
-        <form className="sheet-form" onSubmit={(e) => { e.preventDefault(); if (confirm.trim().toUpperCase() === 'HAPUS') doReset() }}>
-          <h2 className="sheet-title">{danger === 'demo' ? 'Ganti dengan data demo?' : 'Hapus semua catatan?'}</h2>
-          <p className="sheet-lead">{entries?.length ?? 0} catatan di HP ini akan hilang dan tidak bisa dikembalikan, kecuali Anda punya file cadangan.{danger === 'demo' ? ' Setelah itu unit demo berisi 24 nasabah fiktif dimuat.' : ''}</p>
-          <Field label='Ketik "HAPUS" untuk melanjutkan' htmlFor="confirm"><input id="confirm" className="input" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" /></Field>
+      <Sheet open={!!danger} onClose={() => { setDanger(null); setConfirm('') }} title={t('Konfirmasi hapus', 'Confirm delete')}>
+        <form className="sheet-form" onSubmit={(e) => { e.preventDefault(); if (confirm.trim().toUpperCase() === WORD()) doReset() }}>
+          <h2 className="sheet-title">{danger === 'demo' ? t('Ganti dengan data demo?', 'Replace with demo data?') : t('Hapus semua catatan?', 'Delete all records?')}</h2>
+          <p className="sheet-lead">{t(`${entries?.length ?? 0} catatan di HP ini akan hilang dan tidak bisa dikembalikan, kecuali Anda punya file cadangan.${danger === 'demo' ? ' Setelah itu unit demo berisi 24 nasabah fiktif dimuat.' : ''}`, `${entries?.length ?? 0} records on this phone will be gone for good unless you have a backup file.${danger === 'demo' ? ' Then a demo unit with 24 fictional members is loaded.' : ''}`)}</p>
+          <Field label={t('Ketik "HAPUS" untuk melanjutkan', 'Type "DELETE" to continue')} htmlFor="confirm"><input id="confirm" className="input" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" /></Field>
           <div className="sheet-actions">
-            <Button type="button" variant="ghost" onClick={() => { setDanger(null); setConfirm('') }}>Batal</Button>
-            <Button type="submit" variant="danger" busy={busy} disabled={confirm.trim().toUpperCase() !== 'HAPUS'}>Hapus catatan</Button>
+            <Button type="button" variant="ghost" onClick={() => { setDanger(null); setConfirm('') }}>{t('Batal', 'Cancel')}</Button>
+            <Button type="submit" variant="danger" busy={busy} disabled={confirm.trim().toUpperCase() !== WORD()}>{t('Hapus catatan', 'Delete records')}</Button>
           </div>
         </form>
       </Sheet>

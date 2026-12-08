@@ -5,6 +5,8 @@ import { ChainBadge, DemoBadge } from './ui/ui'
 import { Setor } from './screens/Setor'
 import { Welcome } from './screens/Welcome'
 import { PilahMark } from './ui/Mark'
+import { t, useLang } from './i18n'
+import { LangSwitch } from './ui/LangSwitch'
 import './App.css'
 
 const Nasabah = lazy(() => import('./screens/Nasabah'))
@@ -12,12 +14,13 @@ const Laporan = lazy(() => import('./screens/Laporan'))
 const Scan = lazy(() => import('./screens/Scan'))
 const Unit = lazy(() => import('./screens/Unit'))
 
-const AREAS = [
-  { key: 'setor', label: 'Setor', icon: ClipboardList },
+const AREAS = () => [
+  { key: 'setor', label: t('Setor', 'Deposit'), icon: ClipboardList },
   { key: 'scan', label: 'Scan', icon: ScanLine },
-  { key: 'nasabah', label: 'Nasabah', icon: Users },
-  { key: 'laporan', label: 'Laporan', icon: FileBarChart },
+  { key: 'nasabah', label: t('Nasabah', 'Members'), icon: Users },
+  { key: 'laporan', label: t('Laporan', 'Reports'), icon: FileBarChart },
 ] as const
+
 
 function Shell() {
   const { entries, unitName } = useApp()
@@ -38,13 +41,13 @@ function Shell() {
 
   return (
     <div className="shell" data-area={area}>
-      <a className="skip" href="#main">Lewati ke isi</a>
-      <nav className="rail" aria-label="Menu utama">
-        <a className="rail-brand" href="#/setor" aria-label="Pilah, ke halaman setor">
+      <a className="skip" href="#main">{t('Lewati ke isi', 'Skip to content')}</a>
+      <nav className="rail" aria-label={t('Menu utama', 'Main menu')}>
+        <a className="rail-brand" href="#/setor" aria-label={t('Pilah, ke halaman setor', 'Pilah, go to deposits')}>
           <PilahMark /><span>Pilah</span>
         </a>
         <ul>
-          {AREAS.map(({ key, label, icon: Icon }) => (
+          {AREAS().map(({ key, label, icon: Icon }) => (
             <li key={key}>
               <a href={`#/${key}`} className="nav-item" aria-current={area === key ? 'page' : undefined}>
                 <Icon size={24} aria-hidden /><span>{label}</span>
@@ -53,21 +56,24 @@ function Shell() {
           ))}
         </ul>
         <a href="#/unit" className="nav-item rail-unit" aria-current={area === 'unit' ? 'page' : undefined}>
-          <Settings size={22} aria-hidden /><span>Unit &amp; harga</span>
+          <Settings size={22} aria-hidden /><span>{t('Unit & harga', 'Unit & prices')}</span>
         </a>
       </nav>
       <header className="topbar">
         <div className="topbar-unit">
-          <p className="topbar-name">{unitName || 'Bank sampah'}</p>
+          <p className="topbar-name">{unitName || t('Bank sampah', 'Waste bank')}</p>
           <div className="topbar-chips"><DemoBadge /><ChainBadge /></div>
         </div>
-        <a href="#/unit" className="icon-link topbar-settings" aria-label="Unit dan harga"><Settings size={24} aria-hidden /></a>
+        <div className="topbar-tools">
+          <LangSwitch />
+          <a href="#/unit" className="icon-link topbar-settings" aria-label={t('Unit dan harga', 'Unit and prices')}><Settings size={24} aria-hidden /></a>
+        </div>
       </header>
       <main id="main" className="main">
         <Suspense fallback={<div className="skeleton-screen" aria-busy="true" />}>{screen}</Suspense>
       </main>
-      <nav className="tabbar" aria-label="Menu utama">
-        {AREAS.map(({ key, label, icon: Icon }) => (
+      <nav className="tabbar" aria-label={t('Menu utama', 'Main menu')}>
+        {AREAS().map(({ key, label, icon: Icon }) => (
           <a key={key} href={`#/${key}`} className="tab" aria-current={area === key ? 'page' : undefined}>
             <Icon size={24} aria-hidden /><span>{label}</span>
           </a>
@@ -78,5 +84,7 @@ function Shell() {
 }
 
 export default function App() {
-  return <AppProvider><Shell /></AppProvider>
+  // Remount on a language change so every t() call and formatter reads the new language.
+  const lang = useLang()
+  return <AppProvider key={lang}><Shell /></AppProvider>
 }

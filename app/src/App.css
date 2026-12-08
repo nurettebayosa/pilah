@@ -35,6 +35,19 @@
 .topbar-chips { display: flex; gap: var(--s2); flex-wrap: wrap; }
 .icon-link { display: inline-grid; place-items: center; inline-size: var(--tap); block-size: var(--tap); border-radius: var(--radius-sm); color: var(--ink-2); flex: none; }
 .icon-link:hover { background: rgb(28 34 48 / 0.06); color: var(--ink); }
+.topbar-tools { display: flex; align-items: center; gap: var(--s1); flex: none; }
+/* On a phone the top bar keeps its room for the unit name and badges; the switch lives in Unit & prices and on the welcome screen. */
+@media (max-width: 599px) { .topbar-tools .lang-switch { display: none; } }
+.block.unit-lang { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; }
+
+/* Language switch: two letters each, a real 44px target, the chosen one reads as pressed paper. */
+.lang-switch { display: inline-flex; padding: 2px; border-radius: 9px; background: rgb(28 34 48 / 0.07); }
+.lang-switch button {
+  min-inline-size: 44px; min-block-size: 40px; padding: 0 var(--s2); border: 0; border-radius: 7px;
+  background: transparent; color: var(--ink-2); font: inherit; font-size: var(--t-sm); font-weight: 700; letter-spacing: 0.04em; cursor: pointer;
+}
+.lang-switch button[aria-pressed="true"] { background: var(--ply-white); color: var(--carbon); box-shadow: 0 1px 3px rgb(28 34 48 / 0.16); }
+.lang-switch button:hover:not([aria-pressed="true"]) { color: var(--ink); }
 
 .main { grid-area: main; min-width: 0; padding: var(--s6) var(--s4) calc(var(--tabbar-h) + var(--s8)); }
 
@@ -127,6 +140,7 @@
 .spin { animation: spin 0.9s linear infinite; }
 @keyframes spin { to { rotate: 360deg; } }
 
+.link-inline { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--carbon); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 .link-btn { background: none; border: 0; padding: var(--s2) 0; color: var(--numerator); cursor: pointer; text-decoration: underline; text-decoration-color: rgb(184 36 28 / 0.4); text-underline-offset: 0.2em; }
 
 .chip {
@@ -310,7 +324,7 @@ select.input { appearance: none; padding-right: 40px; cursor: pointer;
   overflow: hidden;
 }
 .nota-stub { display: flex; justify-content: space-between; align-items: center; padding: var(--s2) var(--s4); background: var(--ply-pink); }
-.nota-stub::before { content: "Arsip unit"; font-size: var(--t-xs); font-weight: 700; color: var(--ink-2); }
+.nota-stub::before { content: attr(data-label); font-size: var(--t-xs); font-weight: 700; color: var(--ink-2); }
 .nota-stub-no { color: var(--numerator); font-weight: 700; font-size: var(--t-sm); }
 .nota-perf {
   block-size: 2px; margin: 0 calc(var(--hole) / 2);
@@ -336,6 +350,12 @@ select.input { appearance: none; padding-right: 40px; cursor: pointer;
 .nota-lines { inline-size: 100%; border-collapse: collapse; font-size: var(--t-sm); }
 .nota-lines th, .nota-lines td { padding: 6px 0; text-align: left; vertical-align: top; }
 .nota-lines .r { white-space: nowrap; }
+.nota-rate { display: none; color: var(--ink-2); font-size: var(--t-xs); }
+/* Narrow phones: the price per kg moves under the item name so the amount column never runs off the paper. */
+@media (max-width: 420px) {
+  .nota-lines .col-rate { display: none; }
+  .nota-rate { display: block; }
+}
 .nota-lines th + th, .nota-lines td + td { padding-left: var(--s2); }
 .nota-lines thead th { color: var(--ink-2); font-weight: 600; font-size: var(--t-xs); border-bottom: 1px solid var(--ink); }
 .nota-lines tbody tr + tr td { border-top: 1px dotted var(--rule); }
@@ -386,6 +406,7 @@ select.input { appearance: none; padding-right: 40px; cursor: pointer;
 .book th, .book td, .data th, .data td { padding: var(--s3); text-align: left; border-bottom: 1px solid var(--rule); vertical-align: middle; }
 .book thead th, .data thead th { position: sticky; top: 0; background: var(--paper); color: var(--ink-2); font-weight: 700; font-size: var(--t-xs); white-space: nowrap; border-bottom: 1.5px solid var(--ink); }
 .data tbody th { font-weight: 700; white-space: nowrap; }
+.data td { white-space: nowrap; }
 .book tbody tr:last-child td, .data tbody tr:last-child > * { border-bottom: 0; }
 .book .is-clickable { cursor: pointer; }
 .book .is-clickable:hover td { background: var(--carbon-tint); }
@@ -401,7 +422,8 @@ ol.book li { border-bottom: 1px dotted var(--line); }
 }
 button.book-row { cursor: pointer; }
 button.book-row:hover { background: var(--carbon-tint); }
-.book-when { grid-area: when; font-size: var(--t-sm); color: var(--ink-2); }
+.book-when { grid-area: when; display: flex; flex-wrap: wrap; column-gap: 0.6em; font-size: var(--t-sm); color: var(--ink-2); }
+.book-when > * { white-space: nowrap; }
 .book-what { grid-area: what; font-size: var(--t-sm); }
 .book-amount { grid-area: amount; text-align: right; font-weight: 800; }
 .book-amount.is-in { color: var(--ok); }
@@ -414,6 +436,11 @@ button.book-row:hover { background: var(--carbon-tint); }
 
 /* ---------- Laporan ---------- */
 .segmented-nav { align-self: flex-start; }
+/* Narrow phones: the segments share the row equally and a long label may take two lines, never a second row of buttons. */
+@media (max-width: 420px) {
+  .segmented { display: flex; flex-wrap: nowrap; inline-size: 100%; }
+  .segmented > * { flex: 1 1 0; justify-content: center; text-align: center; padding: 0 var(--s2); line-height: 1.15; }
+}
 .figs { display: grid; gap: 0; border-top: 1.5px solid var(--ink); }
 .figs > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s4); padding: var(--s3) 0; border-bottom: 1px dotted var(--line); }
 .figs dt { color: var(--ink-2); }
@@ -470,6 +497,7 @@ button.book-row:hover { background: var(--carbon-tint); }
 /* ---------- Scan ---------- */
 .viewfinder { position: relative; inline-size: 100%; aspect-ratio: 4 / 3; max-block-size: 70dvh; border-radius: var(--radius); overflow: hidden; background: var(--night); color: #c9cddb; }
 .viewfinder video, .viewfinder img, .viewfinder-overlay { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: contain; max-width: none; }
+.viewfinder video.is-mirrored { transform: scaleX(-1); }
 .viewfinder-empty { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--s2); }
 .viewfinder-stat { position: absolute; left: var(--s3); bottom: var(--s3); padding: 4px 10px; border-radius: 6px; background: rgb(17 21 34 / 0.78); color: #fff; font-size: var(--t-xs); }
 .scan-actions { margin-top: calc(var(--s4) * -1); }
@@ -502,6 +530,7 @@ button.book-row:hover { background: var(--carbon-tint); }
 /* ---------- Welcome ---------- */
 .welcome { min-height: 100dvh; display: grid; place-items: center; padding: var(--s6) var(--s4); background: var(--paper); }
 .welcome-card { inline-size: 100%; max-inline-size: 520px; display: flex; flex-direction: column; gap: var(--s5); }
+.welcome-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
 .welcome-brand { display: flex; align-items: center; gap: var(--s3); font-weight: 800; font-size: var(--t-xl); letter-spacing: -0.02em; }
 .welcome h1 { font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.5rem); font-weight: 800; letter-spacing: -0.025em; }
 .welcome-lead { color: var(--ink-2); font-size: var(--t-md); }

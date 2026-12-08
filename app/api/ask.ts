@@ -41,27 +41,31 @@ function limited(ip: string, perMinute = 6): boolean {
 export default async function handler(req: Request): Promise<Response> {
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
-  if (req.method !== 'POST') return json({ error: 'POST saja' }, 405)
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'anon'
-  if (limited(ip)) return json({ error: 'Terlalu sering. Coba lagi sebentar.' }, 429)
-  const key = process.env.GEMINI_API_KEY
-  if (!key) return json({ error: 'Tanya Pilah belum diaktifkan di server ini.' }, 503)
-
+  if (req.method !== 'POST') return json({ error: 'POST only' }, 405)
   let image: string
+  let en = false
   try {
-    ({ image } = (await req.json()) as { image: string })
+    const b = (await req.json()) as { image: string; lang?: string }
+    image = b.image
+    en = b.lang === 'en'
   } catch {
-    return json({ error: 'Body harus JSON {image: dataURL}' }, 400)
+    return json({ error: 'Body must be JSON {image: dataURL, lang?: "id"|"en"}' }, 400)
   }
-  if (typeof image !== 'string' || !/^data:image\/(jpeg|png|webp);base64,/.test(image)) return json({ error: 'Gambar tidak valid' }, 400)
-  if (image.length * 0.75 > MAX_BYTES) return json({ error: 'Gambar terlalu besar' }, 413)
+  const say = (id: string, english: string) => (en ? english : id)
+  const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'anon'
+  if (limited(ip)) return json({ error: say('Terlalu sering. Coba lagi sebentar.', 'Too many requests. Try again in a minute.') }, 429)
+  const key = process.env.GEMINI_API_KEY
+  if (!key) return json({ error: say('Tanya Pilah belum diaktifkan di server ini.', 'Ask Pilah is not switched on for this server.') }, 503)
+  if (typeof image !== 'string' || !/^data:image\/(jpeg|png|webp);base64,/.test(image)) return json({ error: say('Gambar tidak valid', 'Invalid image') }, 400)
+  if (image.length * 0.75 > MAX_BYTES) return json({ error: say('Gambar terlalu besar', 'Image too large') }, 413)
 
   const body = {
     model: 'gemini-2.5-flash',
     temperature: 0.1,
     response_format: { type: 'json_object' },
     messages: [
-      { role: 'system', content: SYSTEM },
+      { role: 'system', content: en ? `${SYSTEM}
+Tulis nilai "nama", "persiapan" dan "catatan" dalam bahasa Inggris (English). Key JSON dan "kategori" tetap seperti di atas.` : SYSTEM },
       { role: 'user', content: [{ type: 'text', text: 'Pilah barang di foto ini.' }, { type: 'image_url', image_url: { url: image } }] },
     ],
   }
@@ -74,17 +78,17 @@ export default async function handler(req: Request): Promise<Response> {
     }).catch(() => null)
     if (!r) continue
     if (r.status === 429 || r.status >= 500) { await new Promise((s) => setTimeout(s, 1200)); continue }
-    if (!r.ok) return json({ error: `Model menolak (${r.status})` }, 502)
+    if (!r.ok) return json({ error: say(`Model menolak (${r.status})`, `The model refused (${r.status})`) }, 502)
     const data = (await r.json()) as { choices?: { message?: { content?: string } }[] }
     const text = data.choices?.[0]?.message?.content ?? ''
     try {
       const m = text.match(/\{[\s\S]*\}/)
       return json(validate(JSON.parse(m ? m[0] : text)))
     } catch {
-      return json({ error: 'Jawaban model tidak bisa dibaca' }, 502)
+      return json({ error: say('Jawaban model tidak bisa dibaca', 'Could not read the model answer') }, 502)
     }
   }
-  return json({ error: 'Layanan sedang sibuk. Coba lagi.' }, 503)
+  return json({ error: say('Layanan sedang sibuk. Coba lagi.', 'The service is busy. Try again.') }, 503)
 }
 
 export const config = { runtime: 'edge' }

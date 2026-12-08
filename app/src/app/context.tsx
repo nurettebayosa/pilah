@@ -4,12 +4,24 @@ import type { ChainProblem, Entry, UnitState } from '../ledger/ledger'
 import { db, identity } from '../ledger/store'
 import { useChainCheck, useEntries, useUnitState } from '../ledger/useLedger'
 import taxonomy from '../taxonomy.json'
+import { t } from '../i18n'
 
-export interface Category { key: string; label: string; group: string; example_price: number; reject?: boolean }
+export interface Category { key: string; label: string; label_en: string; group: string; group_en: string; example_price: number; reject?: boolean }
 export const CATEGORIES = taxonomy.ledger_categories as Category[]
 export const SELLABLE = CATEGORIES.filter((c) => !c.reject)
 export const REJECTS = CATEGORIES.filter((c) => c.reject)
-export const categoryLabel = (k: string) => CATEGORIES.find((c) => c.key === k)?.label ?? k
+export const categoryLabel = (k: string) => {
+  const c = CATEGORIES.find((x) => x.key === k)
+  return c ? t(c.label, c.label_en) : k
+}
+const GROUPS = Object.fromEntries(CATEGORIES.map((c) => [c.group, c.group_en]))
+/** Reject reasons are stored in Bahasa (they are ledger data); this only translates what is shown. */
+export const REASONS: [string, string][] = [
+  ['Sachet / kemasan berlapis', 'Sachet / multilayer pack'], ['Kresek berminyak', 'Greasy plastic bag'], ['Styrofoam', 'Styrofoam'],
+  ['Tisu / popok', 'Tissue / nappies'], ['Baterai / lampu', 'Batteries / lamps'], ['Lainnya', 'Other'],
+]
+export const reasonLabel = (r: string) => t(r, REASONS.find(([id]) => id === r)?.[1] ?? r)
+export const groupLabel = (g: string) => t(g, GROUPS[g] ?? g)
 
 interface Ctx {
   entries: Entry[] | undefined
@@ -31,14 +43,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const state = useUnitState(entries)
   const problems = useChainCheck(entries)
   const [unitName, setUnit] = useState('')
-  const [operator, setOp] = useState('Petugas')
+  const [operator, setOp] = useState(() => t('Petugas', 'Operator'))
   const [deviceId, setDevice] = useState('')
 
   useEffect(() => {
     identity().then((i) => setDevice(i.device_id))
     // Live: a reset, the demo loader or another tab can change these.
     const sub = liveQuery(() => db.meta.bulkGet(['unit_name', 'operator'])).subscribe({
-      next: ([u, o]) => { setUnit(u?.value ?? ''); setOp(o?.value || 'Petugas') },
+      next: ([u, o]) => { setUnit(u?.value ?? ''); setOp(o?.value || t('Petugas', 'Operator')) },
     })
     return () => sub.unsubscribe()
   }, [])

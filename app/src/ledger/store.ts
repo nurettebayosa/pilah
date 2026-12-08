@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie'
 import { fold, makeEntry, merge, verify, type Entry, type Payload } from './ledger'
+import { t } from '../i18n'
 
 interface Meta { key: string; value: string }
 
@@ -36,7 +37,7 @@ export async function identity(d: PilahDB = db) {
     }))())
   }
   const { device_id, unit_id } = await ids.get(d)!
-  const operator = (await d.meta.get('operator'))?.value ?? 'Petugas'
+  const operator = (await d.meta.get('operator'))?.value || t('Petugas', 'Operator')
   return { device_id, unit_id, operator }
 }
 
@@ -82,7 +83,7 @@ export async function append(payload: Payload, d: PilahDB = db): Promise<Entry> 
       throw err
     }
   }
-  throw new Error('Gagal menyimpan: terlalu banyak penulisan bersamaan')
+  throw new Error(t('Gagal menyimpan: terlalu banyak penulisan bersamaan', 'Could not save: too many writes at once'))
 }
 
 class TipMoved extends Error { name = 'TipMoved' }
@@ -94,7 +95,7 @@ export const state = async (d: PilahDB = db) => fold(await allEntries(d))
 export async function withdraw(member_id: string, amount: number, note?: string, d: PilahDB = db) {
   const s = await state(d)
   const bal = s.members[member_id]?.balance ?? 0
-  if (amount > bal) throw new Error(`Saldo tidak cukup: saldo Rp${bal.toLocaleString('id-ID')}`)
+  if (amount > bal) throw new Error(t(`Saldo tidak cukup: saldo Rp${bal.toLocaleString('id-ID')}`, `Not enough balance: Rp${bal.toLocaleString('en-GB')}`))
   return append({ type: 'withdraw', member_id, amount, note }, d)
 }
 
@@ -109,7 +110,7 @@ export async function exportLog(d: PilahDB = db): Promise<ExportFile> {
  * only new entries. Returns what happened so the UI can show it.
  */
 export async function importLog(file: ExportFile, d: PilahDB = db) {
-  if (file?.format !== 'pilah-ledger' || !Array.isArray(file.entries)) throw new Error('Bukan file buku tabungan Pilah')
+  if (file?.format !== 'pilah-ledger' || !Array.isArray(file.entries)) throw new Error(t('Bukan file buku tabungan Pilah', 'Not a Pilah ledger file'))
   const problems = await verify(file.entries)
   if (problems.length) return { added: 0, conflicts: [], problems }
   const ours = await allEntries(d)

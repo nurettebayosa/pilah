@@ -1,6 +1,7 @@
 import { ArrowLeft, Banknote, ChevronRight, PenLine, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useApp } from '../app/context'
+import { t } from '../i18n'
 import { contaminationRate, lineValue, type Entry, type MemberState } from '../ledger/ledger'
 import { append, withdraw } from '../ledger/store'
 import { dateTime, kg, percent, rupiah, serial } from '../ui/format'
@@ -32,9 +33,9 @@ function List() {
   }, [entries])
   const members = Object.values(state?.members ?? {})
   const rts = [...new Set(members.map((m) => m.rt_rw).filter(Boolean) as string[])].sort()
-  const t = q.trim().toLowerCase()
+  const needle = q.trim().toLowerCase()
   const rows = members
-    .filter((m) => (!t || m.name.toLowerCase().includes(t)) && (!rt || m.rt_rw === rt))
+    .filter((m) => (!needle || m.name.toLowerCase().includes(needle)) && (!rt || m.rt_rw === rt))
     .sort((a, b) => {
       if (sort === 'saldo') return b.balance - a.balance
       if (sort === 'kontaminasi') return rate(b) - rate(a)
@@ -47,32 +48,32 @@ function List() {
   return (
     <div className="screen nasabah">
       <header className="screen-head">
-        <h1>Nasabah</h1>
-        <p className="screen-sub num">{members.length} nasabah · saldo beredar {rupiah(members.reduce((s, m) => s + m.balance, 0))}</p>
+        <h1>{t('Nasabah', 'Members')}</h1>
+        <p className="screen-sub num">{members.length} {t('nasabah · saldo beredar', 'members · balances held')} {rupiah(members.reduce((s, m) => s + m.balance, 0))}</p>
       </header>
 
       <div className="toolbar" role="search">
         <span className="combo-field toolbar-search">
           <Search size={20} aria-hidden className="combo-icon" />
-          <input className="input" type="search" aria-label="Cari nama nasabah" placeholder="Cari nama" value={q} onChange={(e) => { setQ(e.target.value); reset() }} />
+          <input className="input" type="search" aria-label={t('Cari nama nasabah', 'Search member name')} placeholder={t('Cari nama', 'Search name')} value={q} onChange={(e) => { setQ(e.target.value); reset() }} />
         </span>
         {rts.length > 0 && (
-          <select className="input" aria-label="Saring RT/RW" value={rt} onChange={(e) => { setRt(e.target.value); reset() }}>
-            <option value="">Semua RT/RW</option>
+          <select className="input" aria-label={t('Saring RT/RW', 'Filter by RT/RW')} value={rt} onChange={(e) => { setRt(e.target.value); reset() }}>
+            <option value="">{t('Semua RT/RW', 'All RT/RW')}</option>
             {rts.map((r) => <option key={r} value={r}>RT/RW {r}</option>)}
           </select>
         )}
-        <select className="input" aria-label="Urutkan" value={sort} onChange={(e) => { setSort(e.target.value as Sort); reset() }}>
-          <option value="nama">Urut nama</option>
-          <option value="saldo">Saldo terbesar</option>
-          <option value="kontaminasi">Paling banyak ditolak</option>
-          <option value="terakhir">Setor terakhir</option>
+        <select className="input" aria-label={t('Urutkan', 'Sort')} value={sort} onChange={(e) => { setSort(e.target.value as Sort); reset() }}>
+          <option value="nama">{t('Urut nama', 'By name')}</option>
+          <option value="saldo">{t('Saldo terbesar', 'Highest balance')}</option>
+          <option value="kontaminasi">{t('Paling banyak ditolak', 'Most rejected')}</option>
+          <option value="terakhir">{t('Setor terakhir', 'Latest deposit')}</option>
         </select>
       </div>
 
       {rows.length === 0 ? (
-        <Empty title={members.length ? 'Tidak ada yang cocok' : 'Belum ada nasabah'}>
-          {members.length ? 'Coba nama lain atau hapus saringan RT/RW.' : 'Nasabah ditambahkan langsung dari layar Setor saat setoran pertama.'}
+        <Empty title={members.length ? t('Tidak ada yang cocok', 'No match') : t('Belum ada nasabah', 'No members yet')}>
+          {members.length ? t('Coba nama lain atau hapus saringan RT/RW.', 'Try another name or clear the RT/RW filter.') : t('Nasabah ditambahkan langsung dari layar Setor saat setoran pertama.', 'Members are added from the Deposit screen at their first deposit.')}
         </Empty>
       ) : (
         <ul className="member-list">
@@ -82,8 +83,8 @@ function List() {
                 <span className="member-row-main">
                   <span className="member-name">{m.name}</span>
                   <span className="member-meta">
-                    {m.rt_rw ? `RT/RW ${m.rt_rw} · ` : ''}{m.deposits} setoran
-                    {last.get(m.member_id) ? ` · terakhir ${dateTime(last.get(m.member_id)!)}` : ''}
+                    {m.rt_rw ? `RT/RW ${m.rt_rw} · ` : ''}{m.deposits} {t('setoran', 'deposits')}
+                    {last.get(m.member_id) ? ` · ${t('terakhir', 'last')} ${dateTime(last.get(m.member_id)!)}` : ''}
                   </span>
                 </span>
                 <span className="member-row-figs">
@@ -96,7 +97,7 @@ function List() {
           ))}
         </ul>
       )}
-      <Pager page={pg.page} pages={pg.pages} onPage={setPage} total={rows.length} label="nasabah" />
+      <Pager page={pg.page} pages={pg.pages} onPage={setPage} total={rows.length} label={t('nasabah', 'members')} />
     </div>
   )
 }
@@ -104,9 +105,9 @@ function List() {
 const rate = (m: MemberState) => contaminationRate(m.deposited_grams, m.rejected_grams)
 
 function ContaminationTag({ m }: { m: MemberState }) {
-  if (m.deposited_grams + m.rejected_grams === 0) return <span className="member-meta">belum setor</span>
+  if (m.deposited_grams + m.rejected_grams === 0) return <span className="member-meta">{t('belum setor', 'no deposits yet')}</span>
   const r = rate(m)
-  return <span className={`tag ${r >= 0.15 ? 'tag-warn' : 'tag-ok'}`}>{percent(r)} ditolak</span>
+  return <span className={`tag ${r >= 0.15 ? 'tag-warn' : 'tag-ok'}`}>{percent(r)} {t('ditolak', 'rejected')}</span>
 }
 
 interface BookRow { e: Entry; label: string; credit: number; debit: number; balance: number }
@@ -126,84 +127,84 @@ function Detail({ id }: { id: string }) {
       if (!('member_id' in p) || p.member_id !== id) continue
       if (p.type === 'deposit') {
         const v = p.lines.reduce((s, l) => s + lineValue(l), 0); bal += v
-        rows.push({ e, label: `Setoran ${kg(p.lines.reduce((s, l) => s + l.grams, 0))}${p.rejected.length ? `, ditolak ${kg(p.rejected.reduce((s, r) => s + r.grams, 0))}` : ''}`, credit: v, debit: 0, balance: bal })
+        rows.push({ e, label: `${t('Setoran', 'Deposit')} ${kg(p.lines.reduce((s, l) => s + l.grams, 0))}${p.rejected.length ? `, ${t('ditolak', 'rejected')} ${kg(p.rejected.reduce((s, r) => s + r.grams, 0))}` : ''}`, credit: v, debit: 0, balance: bal })
       } else if (p.type === 'withdraw') {
         bal -= p.amount
-        rows.push({ e, label: `Tarik saldo${p.note ? `: ${p.note}` : ''}`, credit: 0, debit: p.amount, balance: bal })
+        rows.push({ e, label: `${t('Tarik saldo', 'Withdrawal')}${p.note ? `: ${p.note}` : ''}`, credit: 0, debit: p.amount, balance: bal })
       } else if (p.type === 'correction') {
         bal += p.amount
-        rows.push({ e, label: `Koreksi No. ${p.fixes}: ${p.reason}`, credit: Math.max(p.amount, 0), debit: Math.max(-p.amount, 0), balance: bal })
+        rows.push({ e, label: `${t('Koreksi', 'Correction')} No. ${p.fixes}: ${p.reason}`, credit: Math.max(p.amount, 0), debit: Math.max(-p.amount, 0), balance: bal })
       }
     }
     return rows.reverse()
   }, [entries, id])
 
-  if (!m) return <Empty title="Nasabah tidak ditemukan" action={<a className="btn btn-secondary" href="#/nasabah">Kembali ke daftar</a>} />
+  if (!m) return <Empty title={t('Nasabah tidak ditemukan', 'Member not found')} action={<a className="btn btn-secondary" href="#/nasabah">{t('Kembali ke daftar', 'Back to the list')}</a>} />
 
   const shown = book.filter((r) => kind === 'semua' || (kind === 'setor' ? r.e.payload.type === 'deposit' : r.e.payload.type !== 'deposit'))
   const pg = paginate(shown, page, 15)
 
   return (
     <div className="screen nasabah-detail">
-      <a href="#/nasabah" className="back-link"><ArrowLeft size={20} aria-hidden />Semua nasabah</a>
+      <a href="#/nasabah" className="back-link"><ArrowLeft size={20} aria-hidden />{t('Semua nasabah', 'All members')}</a>
       <header className="passbook">
         <div>
           <h1>{m.name}</h1>
-          <p className="member-meta">Buku tabungan · {m.rt_rw ? `RT/RW ${m.rt_rw} · ` : ''}{m.deposits} setoran · diterima {kg(m.deposited_grams)}</p>
+          <p className="member-meta">{t('Buku tabungan', 'Passbook')} · {m.rt_rw ? `RT/RW ${m.rt_rw} · ` : ''}{m.deposits} {t('setoran', 'deposits')} · {t('diterima', 'accepted')} {kg(m.deposited_grams)}</p>
         </div>
         <div className="passbook-balance">
-          <span>Saldo</span>
+          <span>{t('Saldo', 'Balance')}</span>
           <strong className="money">{rupiah(m.balance)}</strong>
           <ContaminationTag m={m} />
         </div>
         <div className="passbook-actions">
-          <Button variant="primary" icon={<Banknote size={20} aria-hidden />} onClick={() => setSheet('tarik')} disabled={m.balance <= 0}>Tarik saldo</Button>
-          <Button variant="ghost" icon={<PenLine size={20} aria-hidden />} onClick={() => setSheet('koreksi')}>Koreksi</Button>
+          <Button variant="primary" icon={<Banknote size={20} aria-hidden />} onClick={() => setSheet('tarik')} disabled={m.balance <= 0}>{t('Tarik saldo', 'Withdraw')}</Button>
+          <Button variant="ghost" icon={<PenLine size={20} aria-hidden />} onClick={() => setSheet('koreksi')}>{t('Koreksi', 'Correct')}</Button>
         </div>
       </header>
 
       <div className="block-head">
-        <h2 className="block-title">Riwayat</h2>
-        <div className="segmented" role="group" aria-label="Jenis catatan">
+        <h2 className="block-title">{t('Riwayat', 'History')}</h2>
+        <div className="segmented" role="group" aria-label={t('Jenis catatan', 'Record type')}>
           {(['semua', 'setor', 'tarik'] as const).map((k) => (
             <button key={k} type="button" aria-pressed={kind === k} onClick={() => { setKind(k); setPage(1) }}>
-              {k === 'semua' ? 'Semua' : k === 'setor' ? 'Setoran' : 'Tarik & koreksi'}
+              {k === 'semua' ? t('Semua', 'All') : k === 'setor' ? t('Setoran', 'Deposits') : t('Tarik & koreksi', 'Payouts & fixes')}
             </button>
           ))}
         </div>
       </div>
 
-      {shown.length === 0 ? <Empty title="Belum ada catatan" /> : (
-        <ol className="book" aria-label="Riwayat buku tabungan, terbaru di atas">
+      {shown.length === 0 ? <Empty title={t('Belum ada catatan', 'No records yet')} /> : (
+        <ol className="book" aria-label={t('Riwayat buku tabungan, terbaru di atas', 'Passbook history, newest first')}>
           {pg.rows.map((r) => {
             const dep = r.e.payload.type === 'deposit'
             const Row = dep ? 'button' : 'div'
             return (
               <li key={r.e.id}>
-                <Row className="book-row" {...(dep ? { type: 'button' as const, onClick: () => setSheet(r.e), 'aria-label': `Lihat nota ${serial(r.e.seq)}` } : {})}>
-                  <span className="book-when"><span className="mono serial">{serial(r.e.seq)}</span> {dateTime(r.e.ts)}</span>
+                <Row className="book-row" {...(dep ? { type: 'button' as const, onClick: () => setSheet(r.e), 'aria-label': `${t('Lihat nota', 'View receipt')} ${serial(r.e.seq)}` } : {})}>
+                  <span className="book-when"><span className="mono serial">{serial(r.e.seq)}</span><span>{dateTime(r.e.ts)}</span></span>
                   <span className="book-what">{r.label}</span>
                   <span className={`book-amount money ${r.debit ? 'is-out' : 'is-in'}`}>{r.debit ? `−${rupiah(r.debit)}` : `+${rupiah(r.credit)}`}</span>
-                  <span className="book-bal num">Saldo {rupiah(r.balance)}</span>
+                  <span className="book-bal num">{t('Saldo', 'Balance')} {rupiah(r.balance)}</span>
                 </Row>
               </li>
             )
           })}
         </ol>
       )}
-      <Pager page={pg.page} pages={pg.pages} onPage={setPage} total={shown.length} label="catatan" />
+      <Pager page={pg.page} pages={pg.pages} onPage={setPage} total={shown.length} label={t('catatan', 'records')} />
 
-      <Sheet open={sheet === 'tarik'} onClose={() => setSheet(null)} title="Tarik saldo">
+      <Sheet open={sheet === 'tarik'} onClose={() => setSheet(null)} title={t('Tarik saldo', 'Withdraw')}>
         <WithdrawForm m={m} onDone={() => setSheet(null)} />
       </Sheet>
-      <Sheet open={sheet === 'koreksi'} onClose={() => setSheet(null)} title="Koreksi">
+      <Sheet open={sheet === 'koreksi'} onClose={() => setSheet(null)} title={t('Koreksi', 'Correction')}>
         <CorrectionForm m={m} book={book} onDone={() => setSheet(null)} />
       </Sheet>
-      <Sheet open={typeof sheet === 'object' && sheet !== null} onClose={() => setSheet(null)} title="Nota setoran" className="nota-sheet">
+      <Sheet open={typeof sheet === 'object' && sheet !== null} onClose={() => setSheet(null)} title={t('Nota setoran', 'Deposit receipt')} className="nota-sheet">
         {typeof sheet === 'object' && sheet !== null && sheet.payload.type === 'deposit' && (
           <>
             <Nota entry={sheet as never} memberName={m.name} unitName={unitName} />
-            <div className="nota-actions"><Button variant="secondary" onClick={() => setSheet(null)}>Tutup</Button></div>
+            <div className="nota-actions"><Button variant="secondary" onClick={() => setSheet(null)}>{t('Tutup', 'Close')}</Button></div>
           </>
         )}
       </Sheet>
@@ -211,8 +212,8 @@ function Detail({ id }: { id: string }) {
   )
 }
 
-function parseRupiah(t: string) {
-  const s = t.replace(/[^\d-]/g, '')
+function parseRupiah(text: string) {
+  const s = text.replace(/[^\d-]/g, '')
   if (!s || s === '-') return null
   const n = Number(s)
   return Number.isInteger(n) ? n : null
@@ -233,9 +234,9 @@ function WithdrawForm({ m, onDone }: { m: MemberState; onDone: () => void }) {
   }
   return (
     <form className="sheet-form" onSubmit={(e) => { e.preventDefault(); submit() }}>
-      <h2 className="sheet-title">Tarik saldo {m.name}</h2>
-      <p className="sheet-lead">Saldo sekarang <strong className="money">{rupiah(m.balance)}</strong>. Penarikan tercatat permanen dan tidak bisa dihapus.</p>
-      <Field label="Jumlah (Rp)" htmlFor="wd-amount" error={over ? `Melebihi saldo ${rupiah(m.balance)}` : error || undefined}>
+      <h2 className="sheet-title">{t('Tarik saldo', 'Withdraw for')} {m.name}</h2>
+      <p className="sheet-lead">{t('Saldo sekarang', 'Balance now')} <strong className="money">{rupiah(m.balance)}</strong>. {t('Penarikan tercatat permanen dan tidak bisa dihapus.', 'A withdrawal is recorded for good and cannot be deleted.')}</p>
+      <Field label={t('Jumlah (Rp)', 'Amount (Rp)')} htmlFor="wd-amount" error={over ? `${t('Melebihi saldo', 'More than the balance of')} ${rupiah(m.balance)}` : error || undefined}>
         <input id="wd-amount" className="input input-money" inputMode="numeric" autoComplete="off" value={text}
           onChange={(e) => setText(e.target.value.replace(/[^\d]/g, ''))} placeholder="0" autoFocus />
       </Field>
@@ -243,12 +244,12 @@ function WithdrawForm({ m, onDone }: { m: MemberState; onDone: () => void }) {
         {[10000, 25000, 50000].filter((v) => v <= m.balance).map((v) => (
           <button type="button" key={v} className="chip chip-plain chip-btn" onClick={() => setText(String(v))}>{rupiah(v)}</button>
         ))}
-        <button type="button" className="chip chip-plain chip-btn" onClick={() => setText(String(m.balance))}>Semua</button>
+        <button type="button" className="chip chip-plain chip-btn" onClick={() => setText(String(m.balance))}>{t('Semua', 'All')}</button>
       </div>
-      <Field label="Catatan (boleh kosong)" htmlFor="wd-note"><input id="wd-note" className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Contoh: bayar listrik" /></Field>
+      <Field label={t('Catatan (boleh kosong)', 'Note (optional)')} htmlFor="wd-note"><input id="wd-note" className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('Contoh: bayar listrik', 'For example: electricity bill')} /></Field>
       <div className="sheet-actions">
-        <Button type="button" variant="ghost" onClick={onDone}>Batal</Button>
-        <Button type="submit" variant="primary" busy={busy} disabled={!amount || amount <= 0 || over}>Tarik {amount ? rupiah(amount) : ''}</Button>
+        <Button type="button" variant="ghost" onClick={onDone}>{t('Batal', 'Cancel')}</Button>
+        <Button type="submit" variant="primary" busy={busy} disabled={!amount || amount <= 0 || over}>{t('Tarik', 'Withdraw')} {amount ? rupiah(amount) : ''}</Button>
       </div>
     </form>
   )
@@ -274,27 +275,27 @@ function CorrectionForm({ m, book, onDone }: { m: MemberState; book: BookRow[]; 
   }
   return (
     <form className="sheet-form" onSubmit={(e) => { e.preventDefault(); submit() }}>
-      <h2 className="sheet-title">Koreksi untuk {m.name}</h2>
-      <p className="sheet-lead">Nota lama tidak diubah. Koreksi dicatat sebagai baris baru yang menunjuk nomor nota, lengkap dengan alasan, jadi pemeriksa bisa melihat keduanya.</p>
-      <Field label="Nota yang dikoreksi" htmlFor="cr-fix">
+      <h2 className="sheet-title">{t('Koreksi untuk', 'Correction for')} {m.name}</h2>
+      <p className="sheet-lead">{t('Nota lama tidak diubah. Koreksi dicatat sebagai baris baru yang menunjuk nomor nota, lengkap dengan alasan, jadi pemeriksa bisa melihat keduanya.', 'The old receipt is never edited. A correction is a new line that points at the receipt number, with a reason, so an auditor sees both.')}</p>
+      <Field label={t('Nota yang dikoreksi', 'Receipt being corrected')} htmlFor="cr-fix">
         <select id="cr-fix" className="input" value={fixes} onChange={(e) => setFixes(e.target.value)}>
-          {deposits.length === 0 && <option value="">Belum ada nota</option>}
+          {deposits.length === 0 && <option value="">{t('Belum ada nota', 'No receipts yet')}</option>}
           {deposits.slice(0, 50).map((r) => <option key={r.e.id} value={serial(r.e.seq)}>No. {serial(r.e.seq)} · {dateTime(r.e.ts)} · {rupiah(r.credit)}</option>)}
         </select>
       </Field>
-      <div className="segmented" role="group" aria-label="Arah koreksi">
-        <button type="button" aria-pressed={dir === 'kurang'} onClick={() => setDir('kurang')}>Kurangi saldo</button>
-        <button type="button" aria-pressed={dir === 'tambah'} onClick={() => setDir('tambah')}>Tambah saldo</button>
+      <div className="segmented" role="group" aria-label={t('Arah koreksi', 'Direction')}>
+        <button type="button" aria-pressed={dir === 'kurang'} onClick={() => setDir('kurang')}>{t('Kurangi saldo', 'Reduce balance')}</button>
+        <button type="button" aria-pressed={dir === 'tambah'} onClick={() => setDir('tambah')}>{t('Tambah saldo', 'Add to balance')}</button>
       </div>
-      <Field label="Jumlah (Rp)" htmlFor="cr-amount" error={m.balance + amount < 0 ? 'Saldo jadi minus' : undefined}>
+      <Field label={t('Jumlah (Rp)', 'Amount (Rp)')} htmlFor="cr-amount" error={m.balance + amount < 0 ? t('Saldo jadi minus', 'Balance would go below zero') : undefined}>
         <input id="cr-amount" className="input input-money" inputMode="numeric" value={text} onChange={(e) => setText(e.target.value.replace(/[^\d]/g, ''))} placeholder="0" />
       </Field>
-      <Field label="Alasan" htmlFor="cr-reason" hint="Wajib, minimal 5 huruf. Contoh: salah ketik berat kardus." error={error || undefined}>
+      <Field label={t('Alasan', 'Reason')} htmlFor="cr-reason" hint={t('Wajib, minimal 5 huruf. Contoh: salah ketik berat kardus.', 'Required, at least 5 letters. For example: typo in the cardboard weight.')} error={error || undefined}>
         <input id="cr-reason" className="input" value={reason} onChange={(e) => setReason(e.target.value)} />
       </Field>
       <div className="sheet-actions">
-        <Button type="button" variant="ghost" onClick={onDone}>Batal</Button>
-        <Button type="submit" variant={dir === 'kurang' ? 'danger' : 'primary'} busy={busy} disabled={!ok}>Catat koreksi</Button>
+        <Button type="button" variant="ghost" onClick={onDone}>{t('Batal', 'Cancel')}</Button>
+        <Button type="submit" variant={dir === 'kurang' ? 'danger' : 'primary'} busy={busy} disabled={!ok}>{t('Catat koreksi', 'Record correction')}</Button>
       </div>
     </form>
   )

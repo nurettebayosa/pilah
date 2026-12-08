@@ -1,6 +1,9 @@
 import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import { append, exportLog, importLog, PilahDB, state, withdraw } from './store'
+import { setLang } from '../i18n'
+
+setLang('id') // the messages below are asserted in Bahasa
 
 const fresh = () => new PilahDB('t-' + crypto.randomUUID())
 

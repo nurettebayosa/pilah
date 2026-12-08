@@ -1,6 +1,7 @@
 import { ShieldAlert, ShieldCheck, LoaderCircle, ChevronLeft, ChevronRight } from 'lucide-react'
 import { forwardRef, useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { useApp } from '../app/context'
+import { t } from '../i18n'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 
@@ -32,16 +33,16 @@ export function Chip({ children, tone = 'plain', icon }: { children: ReactNode; 
 /** Chain status for the top bar: verified, checking, or broken. Never colour alone: icon + word. */
 export function ChainBadge({ compact = false }: { compact?: boolean }) {
   const { problems, entries } = useApp()
-  if (!entries || problems === undefined) return <Chip icon={<LoaderCircle className="spin" size={16} aria-hidden />}>Memeriksa buku</Chip>
+  if (!entries || problems === undefined) return <Chip icon={<LoaderCircle className="spin" size={16} aria-hidden />}>{t('Memeriksa buku', 'Checking ledger')}</Chip>
   if (problems.length === 0)
-    return <a href="#/laporan/buku" className="chip chip-ok chip-link" title={`${entries.length} catatan, rantai hash utuh`}>
-      <ShieldCheck size={16} aria-hidden />{compact ? 'Utuh' : 'Buku utuh'}</a>
-  return <a href="#/laporan/buku" className="chip chip-danger chip-link"><ShieldAlert size={16} aria-hidden />{problems.length} catatan berubah</a>
+    return <a href="#/laporan/buku" className="chip chip-ok chip-link" title={t(`${entries.length} catatan, rantai hash utuh`, `${entries.length} records, hash chain intact`)}>
+      <ShieldCheck size={16} aria-hidden />{compact ? t('Utuh', 'Intact') : t('Buku utuh', 'Ledger intact')}</a>
+  return <a href="#/laporan/buku" className="chip chip-danger chip-link"><ShieldAlert size={16} aria-hidden />{problems.length} {t('catatan berubah', 'records changed')}</a>
 }
 
 export function DemoBadge() {
   const { isDemo } = useApp()
-  return isDemo ? <Chip tone="warn">Data demo</Chip> : null
+  return isDemo ? <Chip tone="warn">{t('Data demo', 'Demo data')}</Chip> : null
 }
 
 /** Native <dialog> as a bottom sheet on phones and a centred panel on wide screens. */
@@ -66,10 +67,10 @@ export function Sheet({ open, onClose, title, children, wide, className = '' }: 
 export function Pager({ page, pages, onPage, total, label }: { page: number; pages: number; onPage: (p: number) => void; total: number; label: string }) {
   if (pages <= 1) return <p className="pager-note">{total} {label}</p>
   return (
-    <nav className="pager" aria-label={`Halaman ${label}`}>
-      <Button variant="ghost" icon={<ChevronLeft size={20} aria-hidden />} onClick={() => onPage(page - 1)} disabled={page <= 1} aria-label="Halaman sebelumnya" />
-      <span className="num">Hal. {page} dari {pages} <span className="pager-total">· {total} {label}</span></span>
-      <Button variant="ghost" icon={<ChevronRight size={20} aria-hidden />} onClick={() => onPage(page + 1)} disabled={page >= pages} aria-label="Halaman berikutnya" />
+    <nav className="pager" aria-label={`${t('Halaman', 'Pages of')} ${label}`}>
+      <Button variant="ghost" icon={<ChevronLeft size={20} aria-hidden />} onClick={() => onPage(page - 1)} disabled={page <= 1} aria-label={t('Halaman sebelumnya', 'Previous page')} />
+      <span className="num">{t(`Hal. ${page} dari ${pages}`, `Page ${page} of ${pages}`)} <span className="pager-total">· {total} {label}</span></span>
+      <Button variant="ghost" icon={<ChevronRight size={20} aria-hidden />} onClick={() => onPage(page + 1)} disabled={page >= pages} aria-label={t('Halaman berikutnya', 'Next page')} />
     </nav>
   )
 }

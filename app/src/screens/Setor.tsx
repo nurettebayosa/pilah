@@ -1,13 +1,13 @@
 import { Check, MessageCircle, Plus, Search, UserPlus, X } from 'lucide-react'
 import { useId, useMemo, useRef, useState } from 'react'
-import { categoryLabel, REJECTS, SELLABLE, useApp, type Category } from '../app/context'
+import { categoryLabel, groupLabel, REASONS, REJECTS, SELLABLE, useApp, type Category } from '../app/context'
+import { t } from '../i18n'
 import { lineValue, type DepositLine, type Entry, type RejectLine } from '../ledger/ledger'
 import { append } from '../ledger/store'
 import { gramsToInput, kg, parseKg, percent, rupiah } from '../ui/format'
 import { Nota, notaText } from '../ui/Nota'
 import { Button, Chip, Sheet } from '../ui/ui'
 
-const REASONS = ['Sachet / kemasan berlapis', 'Kresek berminyak', 'Styrofoam', 'Tisu / popok', 'Baterai / lampu', 'Lainnya']
 const GROUPS = [...new Set(SELLABLE.map((c) => c.group))]
 
 type Draft = Record<string, string> // category -> typed kg
@@ -40,7 +40,7 @@ export function Setor() {
   const canSave = !!member && (lines.length > 0 || rejected.length > 0) && invalid.length === 0 && !saving
 
   const save = async () => {
-    if (!member) { setError('Pilih nasabah dulu.'); return }
+    if (!member) { setError(t('Pilih nasabah dulu.', 'Choose a member first.')); return }
     setSaving(true); setError('')
     try {
       const e = await append({ type: 'deposit', member_id: member.member_id, lines, rejected })
@@ -65,24 +65,24 @@ export function Setor() {
   return (
     <div className="screen setor">
       <header className="screen-head">
-        <h1>Setoran baru</h1>
-        <p className="screen-sub">Timbang per jenis, ketik beratnya, lalu simpan. Nota bernomor langsung jadi.</p>
+        <h1>{t('Setoran baru', 'New deposit')}</h1>
+        <p className="screen-sub">{t('Timbang per jenis, ketik beratnya, lalu simpan. Nota bernomor langsung jadi.', 'Weigh each type, type in the weight, then save. A numbered receipt is ready at once.')}</p>
       </header>
 
       <section className="block" aria-labelledby="h-nasabah">
-        <h2 id="h-nasabah" className="block-title">Nasabah</h2>
+        <h2 id="h-nasabah" className="block-title">{t('Nasabah', 'Member')}</h2>
         <MemberPicker value={memberId} onChange={setMemberId} />
       </section>
 
       <section className="block" aria-labelledby="h-timbang">
         <div className="block-head">
-          <h2 id="h-timbang" className="block-title">Timbangan</h2>
-          <a href="#/unit" className="block-link">Ubah harga</a>
+          <h2 id="h-timbang" className="block-title">{t('Timbangan', 'Weigh-in')}</h2>
+          <a href="#/unit" className="block-link">{t('Ubah harga', 'Edit prices')}</a>
         </div>
-        {suggested.size > 0 && <p className="notice">Dari scan: {suggested.size} jenis ditandai. Timbang lalu isi beratnya.</p>}
+        {suggested.size > 0 && <p className="notice">{t(`Dari scan: ${suggested.size} jenis ditandai. Timbang lalu isi beratnya.`, `From the scan: ${suggested.size} types marked. Weigh them and fill in the weight.`)}</p>}
         {GROUPS.map((g) => (
           <fieldset key={g} className="weigh-group">
-            <legend>{g}</legend>
+            <legend>{groupLabel(g)}</legend>
             {SELLABLE.filter((c) => c.group === g).map((c) => (
               <WeighRow key={c.key} cat={c} suggested={suggested.has(c.key)} price={prices[c.key] ?? 0} value={draft[c.key] ?? ''} invalid={invalid.includes(c.key)}
                 onChange={(v) => setDraft((d) => ({ ...d, [c.key]: v }))} />
@@ -92,56 +92,56 @@ export function Setor() {
       </section>
 
       <section className="block" aria-labelledby="h-tolak">
-        <h2 id="h-tolak" className="block-title">Ditolak</h2>
-        <p className="block-help">Barang yang tidak laku tetap dicatat beratnya. Angka ini yang menunjukkan apakah pemilahan di rumah membaik.</p>
+        <h2 id="h-tolak" className="block-title">{t('Ditolak', 'Rejected')}</h2>
+        <p className="block-help">{t('Barang yang tidak laku tetap dicatat beratnya. Angka ini yang menunjukkan apakah pemilahan di rumah membaik.', 'Items nobody buys are still weighed and recorded. This number shows whether sorting at home is getting better.')}</p>
         {rejects.map((r, i) => (
           <div className="reject-row" key={i}>
-            <select className="input" aria-label="Jenis yang ditolak" value={r.category}
+            <select className="input" aria-label={t('Jenis yang ditolak', 'Rejected type')} value={r.category}
               onChange={(e) => setRejects((rs) => rs.map((x, j) => (j === i ? { ...x, category: e.target.value } : x)))}>
-              {REJECTS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+              {REJECTS.map((c) => <option key={c.key} value={c.key}>{categoryLabel(c.key)}</option>)}
             </select>
-            <select className="input" aria-label="Alasan" value={r.reason}
+            <select className="input" aria-label={t('Alasan', 'Reason')} value={r.reason}
               onChange={(e) => setRejects((rs) => rs.map((x, j) => (j === i ? { ...x, reason: e.target.value } : x)))}>
-              {REASONS.map((x) => <option key={x}>{x}</option>)}
+              {REASONS.map(([id, en]) => <option key={id} value={id}>{t(id, en)}</option>)}
             </select>
-            <KgInput value={r.text} label="Berat ditolak" invalid={parseKg(r.text) === null}
+            <KgInput value={r.text} label={t('Berat ditolak', 'Rejected weight')} invalid={parseKg(r.text) === null}
               onChange={(v) => setRejects((rs) => rs.map((x, j) => (j === i ? { ...x, text: v } : x)))} />
-            <Button variant="ghost" aria-label="Hapus baris ditolak" icon={<X size={20} aria-hidden />} onClick={() => setRejects((rs) => rs.filter((_, j) => j !== i))} />
+            <Button variant="ghost" aria-label={t('Hapus baris ditolak', 'Remove rejected row')} icon={<X size={20} aria-hidden />} onClick={() => setRejects((rs) => rs.filter((_, j) => j !== i))} />
           </div>
         ))}
         <Button variant="secondary" icon={<Plus size={20} aria-hidden />}
-          onClick={() => setRejects((rs) => [...rs, { category: 'residu', text: '', reason: REASONS[0] }])}>Tambah yang ditolak</Button>
+          onClick={() => setRejects((rs) => [...rs, { category: 'residu', text: '', reason: REASONS[0][0] }])}>{t('Tambah yang ditolak', 'Add rejected')}</Button>
       </section>
 
-      <div className="totalbar" role="region" aria-label="Ringkasan setoran">
+      <div className="totalbar" role="region" aria-label={t('Ringkasan setoran', 'Deposit summary')}>
         <div className="totalbar-draft" aria-hidden>
-          <p className="totalbar-draft-head"><span>Draf nota</span><span>{member ? member.name : 'Nasabah belum dipilih'}</span></p>
+          <p className="totalbar-draft-head"><span>{t('Draf nota', 'Draft receipt')}</span><span>{member ? member.name : t('Nasabah belum dipilih', 'No member chosen')}</span></p>
           {lines.length + rejected.length === 0
-            ? <p className="totalbar-draft-empty">Berat yang diketik muncul di sini.</p>
+            ? <p className="totalbar-draft-empty">{t('Berat yang diketik muncul di sini.', 'Weights you type show up here.')}</p>
             : <ul>
                 {lines.map((l) => <li key={l.category}><span>{categoryLabel(l.category)}</span><span className="num">{kg(l.grams)}</span><span className="num">{rupiah(lineValue(l))}</span></li>)}
-                {rejected.map((r, i) => <li key={`r${i}`} className="is-reject"><span>Ditolak</span><span className="num">{kg(r.grams)}</span><span className="num">Rp0</span></li>)}
+                {rejected.map((r, i) => <li key={`r${i}`} className="is-reject"><span>{t('Ditolak', 'Rejected')}</span><span className="num">{kg(r.grams)}</span><span className="num">Rp0</span></li>)}
               </ul>}
         </div>
         <div className="totalbar-figs">
-          <p><span className="totalbar-label">Diterima</span> <span className="num">{kg(grams)}</span>
-            {rejGrams > 0 && <> · <span className="totalbar-label">ditolak</span> <span className="num">{percent(rejGrams / (grams + rejGrams))}</span></>}</p>
+          <p><span className="totalbar-label">{t('Diterima', 'Accepted')}</span> <span className="num">{kg(grams)}</span>
+            {rejGrams > 0 && <> · <span className="totalbar-label">{t('ditolak', 'rejected')}</span> <span className="num">{percent(rejGrams / (grams + rejGrams))}</span></>}</p>
           <p className="totalbar-money money" aria-live="polite">{rupiah(total)}</p>
         </div>
-        <Button variant="primary" icon={<Check size={22} aria-hidden />} onClick={save} busy={saving} disabled={!canSave}>Simpan setoran</Button>
+        <Button variant="primary" icon={<Check size={22} aria-hidden />} onClick={save} busy={saving} disabled={!canSave}>{t('Simpan setoran', 'Save deposit')}</Button>
         {error && <p className="totalbar-error" role="alert">{error}</p>}
-        {!member && (lines.length > 0) && <p className="totalbar-hint">Pilih nasabah untuk menyimpan.</p>}
+        {!member && (lines.length > 0) && <p className="totalbar-hint">{t('Pilih nasabah untuk menyimpan.', 'Choose a member to save.')}</p>}
       </div>
 
-      <Sheet open={!!saved} onClose={finish} title="Nota setoran" className="nota-sheet">
+      <Sheet open={!!saved} onClose={finish} title={t('Nota setoran', 'Deposit receipt')} className="nota-sheet">
         {saved && saved.payload.type === 'deposit' && member && (
           <>
             <Nota entry={saved as never} memberName={member.name} unitName={unitName} balanceAfter={balanceAfter} tearing={tearing} />
             <div className="nota-actions">
               <Button variant="secondary" icon={<MessageCircle size={20} aria-hidden />}
                 onClick={() => open(`https://wa.me/?text=${encodeURIComponent(notaText(saved as never, member.name, unitName, balanceAfter))}`, '_blank', 'noopener')}>
-                Kirim ke WhatsApp</Button>
-              <Button variant="primary" onClick={finish}>Setoran berikutnya</Button>
+                {t('Kirim ke WhatsApp', 'Send to WhatsApp')}</Button>
+              <Button variant="primary" onClick={finish}>{t('Setoran berikutnya', 'Next deposit')}</Button>
             </div>
           </>
         )}
@@ -165,10 +165,10 @@ function WeighRow({ cat, price, value, invalid, suggested, onChange }: { cat: Ca
   return (
     <div className={`weigh-row ${g > 0 ? 'has-value' : ''} ${suggested ? 'is-suggested' : ''}`}>
       <label htmlFor={id} className="weigh-label">
-        <span className="weigh-name">{cat.label}</span>
+        <span className="weigh-name">{categoryLabel(cat.key)}</span>
         <span className="weigh-price num">{rupiah(price)}/kg</span>
       </label>
-      <KgInput id={id} value={value} onChange={onChange} invalid={invalid} label={`Berat ${cat.label}`} />
+      <KgInput id={id} value={value} onChange={onChange} invalid={invalid} label={`${t('Berat', 'Weight of')} ${categoryLabel(cat.key)}`} />
       <span className="weigh-sub num" aria-live="off">{g > 0 ? rupiah(Math.round((g * price) / 1000)) : ''}</span>
     </div>
   )
@@ -197,8 +197,8 @@ function MemberPicker({ value, onChange }: { value: string | null; onChange: (id
   const inputRef = useRef<HTMLInputElement>(null)
   const members = useMemo(() => Object.values(state?.members ?? {}).sort((a, b) => a.name.localeCompare(b.name, 'id')), [state])
   const matches = useMemo(() => {
-    const t = q.trim().toLowerCase()
-    return (t ? members.filter((m) => m.name.toLowerCase().includes(t) || (m.rt_rw ?? '').includes(t)) : members).slice(0, 8)
+    const needle = q.trim().toLowerCase()
+    return (needle ? members.filter((m) => m.name.toLowerCase().includes(needle) || (m.rt_rw ?? '').includes(needle)) : members).slice(0, 8)
   }, [q, members])
   const chosen = value ? state?.members[value] : undefined
 
@@ -216,9 +216,9 @@ function MemberPicker({ value, onChange }: { value: string | null; onChange: (id
       <div className="member-chosen">
         <div>
           <p className="member-name">{chosen.name}</p>
-          <p className="member-meta">{chosen.rt_rw ? `RT/RW ${chosen.rt_rw} · ` : ''}Saldo <span className="num">{rupiah(chosen.balance)}</span></p>
+          <p className="member-meta">{chosen.rt_rw ? `RT/RW ${chosen.rt_rw} · ` : ''}{t('Saldo', 'Balance')} <span className="num">{rupiah(chosen.balance)}</span></p>
         </div>
-        <Button variant="ghost" onClick={() => { onChange(null); setTimeout(() => inputRef.current?.focus()) }}>Ganti</Button>
+        <Button variant="ghost" onClick={() => { onChange(null); setTimeout(() => inputRef.current?.focus()) }}>{t('Ganti', 'Change')}</Button>
       </div>
     )
   }
@@ -229,8 +229,8 @@ function MemberPicker({ value, onChange }: { value: string | null; onChange: (id
       <span className="combo-field">
         <Search size={20} aria-hidden className="combo-icon" />
         <input ref={inputRef} className="input" role="combobox" aria-expanded={open} aria-controls={listId} aria-autocomplete="list"
-          aria-activedescendant={open && total ? `${listId}-${active}` : undefined} aria-label="Cari nasabah"
-          placeholder="Ketik nama atau RT/RW" value={q}
+          aria-activedescendant={open && total ? `${listId}-${active}` : undefined} aria-label={t('Cari nasabah', 'Find a member')}
+          placeholder={t('Ketik nama atau RT/RW', 'Type a name or RT/RW')} value={q}
           onChange={(e) => { setQ(e.target.value); setActive(0); setOpen(true) }} onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
           onKeyDown={(e) => {
@@ -252,13 +252,13 @@ function MemberPicker({ value, onChange }: { value: string | null; onChange: (id
           {q.trim() && (
             <li id={`${listId}-${matches.length}`} role="option" aria-selected={active === matches.length} className="combo-option combo-add"
               onMouseDown={(e) => e.preventDefault()} onClick={add}>
-              <UserPlus size={20} aria-hidden /><span>{adding ? 'Menambahkan…' : <>Tambah nasabah baru “{q.trim()}”</>}</span>
+              <UserPlus size={20} aria-hidden /><span>{adding ? t('Menambahkan…', 'Adding…') : <>{t('Tambah nasabah baru', 'Add new member')} “{q.trim()}”</>}</span>
             </li>
           )}
         </ul>
       )}
-      {members.length === 0 && !q && <p className="field-hint">Belum ada nasabah. Ketik nama untuk menambahkan.</p>}
-      {open && q && matches.length === 0 && <Chip>Tidak ada yang cocok</Chip>}
+      {members.length === 0 && !q && <p className="field-hint">{t('Belum ada nasabah. Ketik nama untuk menambahkan.', 'No members yet. Type a name to add one.')}</p>}
+      {open && q && matches.length === 0 && <Chip>{t('Tidak ada yang cocok', 'No match')}</Chip>}
     </div>
   )
 }

@@ -6,20 +6,21 @@ import { db, exportLog, importLog, type ExportFile } from '../ledger/store'
 import { monthly, semester, toCSV, type MonthRow } from '../report/report'
 import { dateLong, dateTime, kg, monthName, percent, rupiah } from '../ui/format'
 import { Button, Chip, Empty } from '../ui/ui'
+import { getLang, setLang, t } from '../i18n'
 
-const VIEWS = [
-  { key: '', label: 'Bulanan' },
-  { key: 'cetak', label: 'Laporan 6 bulan' },
-  { key: 'buku', label: 'Buku & cadangan' },
+const VIEWS = () => [
+  { key: '', label: t('Bulanan', 'Monthly') },
+  { key: 'cetak', label: t('6 bulan', '6-month') },
+  { key: 'buku', label: t('Buku & cadangan', 'Ledger & backup') },
 ]
 
 export default function Laporan({ view = '' }: { view?: string }) {
   return (
     <div className="screen laporan">
       <header className="screen-head no-print">
-        <h1>Laporan</h1>
-        <nav className="segmented segmented-nav" aria-label="Jenis laporan">
-          {VIEWS.map((v) => (
+        <h1>{t('Laporan', 'Reports')}</h1>
+        <nav className="segmented segmented-nav" aria-label={t('Jenis laporan', 'Report type')}>
+          {VIEWS().map((v) => (
             <a key={v.key} href={`#/laporan${v.key ? `/${v.key}` : ''}`} aria-current={view === v.key ? 'page' : undefined}>{v.label}</a>
           ))}
         </nav>
@@ -40,7 +41,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
 function Monthly() {
   const { entries, unitName } = useApp()
   const rows = useMemo(() => monthly(entries ?? []), [entries])
-  if (!rows.length) return <Empty title="Belum ada setoran">Laporan muncul setelah setoran pertama disimpan.</Empty>
+  if (!rows.length) return <Empty title={t('Belum ada setoran', 'No deposits yet')}>{t('Laporan muncul setelah setoran pertama disimpan.', 'Reports appear after the first deposit is saved.')}</Empty>
   const first = rows[0], last = rows[rows.length - 1]
   const maxC = Math.max(...rows.map((r) => r.contamination), 0.01)
   const latest = Object.entries(last.by_category).sort((a, b) => b[1] - a[1])
@@ -52,26 +53,26 @@ function Monthly() {
       <section className="block" aria-labelledby="h-now">
         <h2 id="h-now" className="block-title">{monthName(last.month)}</h2>
         <dl className="figs">
-          <div><dt>Diterima terpilah</dt><dd className="num">{kg(last.accepted_grams)}</dd></div>
-          <div><dt>Ditolak</dt><dd className="num">{percent(last.contamination)}
-            {rows.length > 1 && <span className={`figs-note ${delta <= 0 ? 'is-ok' : 'is-warn'}`}>{delta <= 0 ? 'turun' : 'naik'} {percent(Math.abs(delta)).replace('%', '')} poin sejak {monthName(first.month)}</span>}</dd></div>
-          <div><dt>Dibayar ke nasabah</dt><dd className="num">{rupiah(last.paid_in)}</dd></div>
-          <div><dt>Nasabah yang setor</dt><dd className="num">{last.active_members} orang · {last.deposits} setoran</dd></div>
+          <div><dt>{t('Diterima terpilah', 'Sorted waste accepted')}</dt><dd className="num">{kg(last.accepted_grams)}</dd></div>
+          <div><dt>{t('Ditolak', 'Rejected')}</dt><dd className="num">{percent(last.contamination)}
+            {rows.length > 1 && <span className={`figs-note ${delta <= 0 ? 'is-ok' : 'is-warn'}`}>{t(`${delta <= 0 ? 'turun' : 'naik'} ${percent(Math.abs(delta)).replace('%', '')} poin sejak ${monthName(first.month)}`, `${delta <= 0 ? 'down' : 'up'} ${percent(Math.abs(delta)).replace('%', '')} points since ${monthName(first.month)}`)}</span>}</dd></div>
+          <div><dt>{t('Dibayar ke nasabah', 'Paid to members')}</dt><dd className="num">{rupiah(last.paid_in)}</dd></div>
+          <div><dt>{t('Nasabah yang setor', 'Members who deposited')}</dt><dd className="num">{last.active_members} {t('orang', 'people')} · {last.deposits} {t('setoran', 'deposits')}</dd></div>
         </dl>
       </section>
 
       <section className="block">
         <div className="block-head">
-          <h2 className="block-title">Per bulan</h2>
+          <h2 className="block-title">{t('Per bulan', 'By month')}</h2>
           <Button variant="secondary" icon={<Download size={20} aria-hidden />}
-            onClick={() => download(`pilah-${slug(unitName)}-bulanan.csv`, '﻿' + toCSV(rows, SELLABLE.map((c) => c.key)), 'text/csv;charset=utf-8')}>Unduh CSV</Button>
+            onClick={() => download(`pilah-${slug(unitName)}-${t('bulanan', 'monthly')}.csv`, '﻿' + toCSV(rows, SELLABLE.map((c) => c.key)), 'text/csv;charset=utf-8')}>{t('Unduh CSV', 'Download CSV')}</Button>
         </div>
         <div className="table-wrap">
           <table className="data">
             <thead><tr>
-              <th scope="col">Bulan</th><th scope="col" className="r">Setoran</th><th scope="col" className="r">Nasabah</th>
-              <th scope="col" className="r">Diterima</th><th scope="col" className="r">Ditolak</th><th scope="col">Kontaminasi</th>
-              <th scope="col" className="r">Masuk</th><th scope="col" className="r">Keluar</th>
+              <th scope="col">{t('Bulan', 'Month')}</th><th scope="col" className="r">{t('Setoran', 'Deposits')}</th><th scope="col" className="r">{t('Nasabah', 'Members')}</th>
+              <th scope="col" className="r">{t('Diterima', 'Accepted')}</th><th scope="col" className="r">{t('Ditolak', 'Rejected')}</th><th scope="col">{t('Kontaminasi', 'Contamination')}</th>
+              <th scope="col" className="r">{t('Masuk', 'Paid in')}</th><th scope="col" className="r">{t('Keluar', 'Paid out')}</th>
             </tr></thead>
             <tbody>
               {[...rows].reverse().map((r) => (
@@ -89,7 +90,7 @@ function Monthly() {
       </section>
 
       <section className="block">
-        <h2 className="block-title">Jenis yang diterima, {monthName(last.month)}</h2>
+        <h2 className="block-title">{t('Jenis yang diterima', 'Types accepted')}, {monthName(last.month)}</h2>
         <ul className="cat-bars">
           {latest.map(([k, g]) => (
             <li key={k}>
@@ -111,48 +112,52 @@ function Semester() {
   const [end, setEnd] = useState(() => months[months.length - 1] ?? new Date().toISOString().slice(0, 7))
   const rep = useMemo(() => semester(entries ?? [], unitName, end, (problems ?? []).length === 0), [entries, unitName, end, problems])
   const lastHash = entries?.length ? entries[entries.length - 1].hash : ''
-  if (!months.length) return <Empty title="Belum ada data untuk dilaporkan" />
+  if (!months.length) return <Empty title={t('Belum ada data untuk dilaporkan', 'Nothing to report yet')} />
   const cats = CATEGORIES.filter((c) => !c.reject && rep.totals.by_category[c.key])
 
   return (
     <>
       <div className="toolbar no-print">
-        <label className="toolbar-label" htmlFor="rep-end">Periode berakhir</label>
+        <label className="toolbar-label" htmlFor="rep-end">{t('Periode berakhir', 'Period ending')}</label>
         <select id="rep-end" className="input" value={end} onChange={(e) => setEnd(e.target.value)}>
           {[...months].reverse().map((m) => <option key={m} value={m}>{monthName(m)}</option>)}
         </select>
-        <Button variant="primary" icon={<Printer size={20} aria-hidden />} onClick={() => print()}>Cetak / simpan PDF</Button>
+        <Button variant="primary" icon={<Printer size={20} aria-hidden />} onClick={() => print()}>{t('Cetak / simpan PDF', 'Print / save PDF')}</Button>
       </div>
+      {getLang() === 'en' && (
+        <p className="notice no-print">This is an English preview. The copy handed to the local government must be in Bahasa Indonesia.{' '}
+          <button type="button" className="link-inline" onClick={() => setLang('id')}>Switch to Bahasa Indonesia</button> before printing it.</p>
+      )}
 
       <article className="report-doc">
         <header className="report-head">
-          <h2>Laporan pemantauan bank sampah</h2>
+          <h2>{t('Laporan pemantauan bank sampah', 'Waste bank monitoring report')}</h2>
           <p className="report-unit">{rep.unit_name}</p>
-          <p>Periode {monthName(rep.period.from)} – {monthName(rep.period.to)}</p>
-          <p className="report-basis">Disusun untuk memenuhi Pasal 15 Peraturan Menteri LHK Nomor 14 Tahun 2021 tentang Pengelolaan Sampah pada Bank Sampah.</p>
+          <p>{t('Periode', 'Period')} {monthName(rep.period.from)} – {monthName(rep.period.to)}</p>
+          <p className="report-basis">{t('Disusun untuk memenuhi Pasal 15 Peraturan Menteri LHK Nomor 14 Tahun 2021 tentang Pengelolaan Sampah pada Bank Sampah.', 'Prepared under Article 15 of Indonesian Minister of Environment and Forestry Regulation No. 14 of 2021 on Waste Management at Waste Banks.')}</p>
         </header>
 
         <section>
-          <h3>A. Jumlah dan jenis sampah</h3>
+          <h3>{t('A. Jumlah dan jenis sampah', 'A. Amount and type of waste')}</h3>
           <dl className="report-figs">
-            <div><dt>Sampah terpilah diterima</dt><dd className="num">{kg(rep.totals.accepted_grams)}</dd></div>
-            <div><dt>Ditolak (tidak terpilah)</dt><dd className="num">{kg(rep.totals.rejected_grams)}</dd></div>
-            <div><dt>Tingkat kontaminasi</dt><dd className="num">{percent(rep.totals.contamination)}</dd></div>
-            <div><dt>Jumlah setoran</dt><dd className="num">{rep.totals.deposits}</dd></div>
-            <div><dt>Nasabah aktif</dt><dd className="num">{rep.totals.active_members}</dd></div>
-            <div><dt>Nilai ke nasabah</dt><dd className="num">{rupiah(rep.totals.paid_in)}</dd></div>
+            <div><dt>{t('Sampah terpilah diterima', 'Sorted waste accepted')}</dt><dd className="num">{kg(rep.totals.accepted_grams)}</dd></div>
+            <div><dt>{t('Ditolak (tidak terpilah)', 'Rejected (not sorted)')}</dt><dd className="num">{kg(rep.totals.rejected_grams)}</dd></div>
+            <div><dt>{t('Tingkat kontaminasi', 'Contamination rate')}</dt><dd className="num">{percent(rep.totals.contamination)}</dd></div>
+            <div><dt>{t('Jumlah setoran', 'Deposits')}</dt><dd className="num">{rep.totals.deposits}</dd></div>
+            <div><dt>{t('Nasabah aktif', 'Active members')}</dt><dd className="num">{rep.totals.active_members}</dd></div>
+            <div><dt>{t('Nilai ke nasabah', 'Value paid to members')}</dt><dd className="num">{rupiah(rep.totals.paid_in)}</dd></div>
           </dl>
           <table className="data report-table">
-            <thead><tr><th scope="col">Jenis</th><th scope="col" className="r">Berat</th><th scope="col" className="r">Bagian</th></tr></thead>
+            <thead><tr><th scope="col">{t('Jenis', 'Type')}</th><th scope="col" className="r">{t('Berat', 'Weight')}</th><th scope="col" className="r">{t('Bagian', 'Share')}</th></tr></thead>
             <tbody>
               {cats.map((c) => (
-                <tr key={c.key}><th scope="row">{c.label}</th><td className="r">{kg(rep.totals.by_category[c.key])}</td>
+                <tr key={c.key}><th scope="row">{categoryLabel(c.key)}</th><td className="r">{kg(rep.totals.by_category[c.key])}</td>
                   <td className="r">{percent(rep.totals.by_category[c.key] / Math.max(rep.totals.accepted_grams, 1))}</td></tr>
               ))}
             </tbody>
           </table>
           <table className="data report-table">
-            <thead><tr><th scope="col">Bulan</th><th scope="col" className="r">Setoran</th><th scope="col" className="r">Diterima</th><th scope="col" className="r">Ditolak</th><th scope="col" className="r">Kontaminasi</th></tr></thead>
+            <thead><tr><th scope="col">{t('Bulan', 'Month')}</th><th scope="col" className="r">{t('Setoran', 'Deposits')}</th><th scope="col" className="r">{t('Diterima', 'Accepted')}</th><th scope="col" className="r">{t('Ditolak', 'Rejected')}</th><th scope="col" className="r">{t('Kontaminasi', 'Contamination')}</th></tr></thead>
             <tbody>
               {rep.months.map((r: MonthRow) => (
                 <tr key={r.month}><th scope="row">{monthName(r.month)}</th><td className="r">{r.deposits}</td><td className="r">{kg(r.accepted_grams)}</td><td className="r">{kg(r.rejected_grams)}</td><td className="r">{percent(r.contamination)}</td></tr>
@@ -160,32 +165,34 @@ function Semester() {
             </tbody>
           </table>
           {rep.contamination_first !== null && rep.contamination_last !== null && rep.months.length > 1 && (
-            <p className="report-note">Kontaminasi {rep.contamination_last <= rep.contamination_first ? 'turun' : 'naik'} dari {percent(rep.contamination_first)} ({monthName(rep.months[0].month)}) menjadi {percent(rep.contamination_last)} ({monthName(rep.months[rep.months.length - 1].month)}).</p>
+            <p className="report-note">{t(`Kontaminasi ${rep.contamination_last <= rep.contamination_first ? 'turun' : 'naik'} dari ${percent(rep.contamination_first)} (${monthName(rep.months[0].month)}) menjadi ${percent(rep.contamination_last)} (${monthName(rep.months[rep.months.length - 1].month)}).`,
+              `Contamination ${rep.contamination_last <= rep.contamination_first ? 'fell' : 'rose'} from ${percent(rep.contamination_first)} (${monthName(rep.months[0].month)}) to ${percent(rep.contamination_last)} (${monthName(rep.months[rep.months.length - 1].month)}).`)}</p>
           )}
         </section>
 
-        {[['B. Sarana dan prasarana', 'Kondisi tempat penimbangan, timbangan, gudang, dan alat angkut.'],
-          ['C. Kondisi lingkungan sekitar', 'Kebersihan sekitar unit, keluhan warga, sampah yang tercecer.'],
-          ['D. Tata kelola', 'Pengurus, jadwal buka, kerja sama dengan pengepul atau bank sampah induk.']].map(([h, help]) => (
+        {[[t('B. Sarana dan prasarana', 'B. Facilities'), t('Kondisi tempat penimbangan, timbangan, gudang, dan alat angkut.', 'State of the weighing area, scales, storage and transport.')],
+          [t('C. Kondisi lingkungan sekitar', 'C. Surroundings'), t('Kebersihan sekitar unit, keluhan warga, sampah yang tercecer.', 'Cleanliness around the unit, complaints from residents, spilled waste.')],
+          [t('D. Tata kelola', 'D. Governance'), t('Pengurus, jadwal buka, kerja sama dengan pengepul atau bank sampah induk.', 'Committee, opening hours, agreements with collectors or the parent waste bank.')]].map(([h, help]) => (
           <section key={h} className="report-fill">
             <h3>{h}</h3>
-            <p className="report-help no-print">{help} Diisi pengelola.</p>
-            <div className="report-lines" aria-label={`${h}, diisi tangan`} />
+            <p className="report-help no-print">{help} {t('Diisi pengelola.', 'Filled in by the manager.')}</p>
+            <div className="report-lines" aria-label={`${h}, ${t('diisi tangan', 'filled in by hand')}`} />
           </section>
         ))}
 
         <section className="report-proof">
-          <h3>Keabsahan data</h3>
+          <h3>{t('Keabsahan data', 'Data integrity')}</h3>
           <p>
-            Angka di bagian A dihitung langsung dari {rep.entries_count} catatan buku tabungan dalam periode ini. Setiap catatan terkunci dengan sidik
-            (hash SHA-256) catatan sebelumnya. Pemeriksaan rantai saat laporan dibuat: <strong>{rep.chain_ok ? 'utuh, tidak ada catatan yang diubah' : 'ADA catatan yang berubah, lihat menu Buku'}</strong>.
+            {t(`Angka di bagian A dihitung langsung dari ${rep.entries_count} catatan buku tabungan dalam periode ini. Setiap catatan terkunci dengan sidik (hash SHA-256) catatan sebelumnya. Pemeriksaan rantai saat laporan dibuat: `,
+              `The figures in section A are computed directly from the ${rep.entries_count} passbook records in this period. Each record is locked to the SHA-256 hash of the one before it. Chain check when this report was made: `)}
+            <strong>{rep.chain_ok ? t('utuh, tidak ada catatan yang diubah', 'intact, no record was changed') : t('ADA catatan yang berubah, lihat menu Buku', 'SOME records were changed, see the Ledger view')}</strong>.
           </p>
-          <p className="mono report-hash">Sidik terakhir {lastHash.slice(0, 16)} · dibuat {dateTime(rep.generated_at)}</p>
+          <p className="mono report-hash">{t('Sidik terakhir', 'Last hash')} {lastHash.slice(0, 16)} · {t('dibuat', 'made')} {dateTime(rep.generated_at)}</p>
         </section>
 
         <footer className="report-sign">
-          <div><p>Pengelola bank sampah</p><span className="sign-line" /><p className="sign-name">Nama dan tanda tangan</p></div>
-          <div><p>Mengetahui,</p><span className="sign-line" /><p className="sign-name">Lurah / Dinas Lingkungan Hidup</p></div>
+          <div><p>{t('Pengelola bank sampah', 'Waste bank manager')}</p><span className="sign-line" /><p className="sign-name">{t('Nama dan tanda tangan', 'Name and signature')}</p></div>
+          <div><p>{t('Mengetahui,', 'Acknowledged by,')}</p><span className="sign-line" /><p className="sign-name">{t('Lurah / Dinas Lingkungan Hidup', 'Village head / Environment Agency')}</p></div>
         </footer>
       </article>
     </>
@@ -212,13 +219,13 @@ function Book() {
   const doExport = async () => {
     const f = await exportLog()
     download(`pilah-${slug(unitName)}-${f.exported_at.slice(0, 10)}.json`, JSON.stringify(f), 'application/json')
-    setMsg({ tone: 'ok', text: `${f.entries.length} catatan disimpan ke file. Simpan di Google Drive atau kirim ke HP pengurus lain.` })
+    setMsg({ tone: 'ok', text: t(`${f.entries.length} catatan disimpan ke file. Simpan di Google Drive atau kirim ke HP pengurus lain.`, `${f.entries.length} records saved to a file. Keep it in Google Drive or send it to another committee member's phone.`) })
   }
   const doImport = async (fl: File) => {
     try {
       const r = await importLog(JSON.parse(await fl.text()) as ExportFile)
-      if (r.problems.length) setMsg({ tone: 'danger', text: `File ditolak: ${r.problems.length} catatan di file itu tidak cocok dengan sidiknya.` })
-      else setMsg({ tone: r.conflicts.length ? 'danger' : 'ok', text: `${r.added} catatan baru digabung.${r.conflicts.length ? ` ${r.conflicts.length} catatan bentrok dan tidak ditimpa.` : ' Tidak ada yang bentrok.'}` })
+      if (r.problems.length) setMsg({ tone: 'danger', text: t(`File ditolak: ${r.problems.length} catatan di file itu tidak cocok dengan sidiknya.`, `File refused: ${r.problems.length} records in it do not match their hashes.`) })
+      else setMsg({ tone: r.conflicts.length ? 'danger' : 'ok', text: t(`${r.added} catatan baru digabung.${r.conflicts.length ? ` ${r.conflicts.length} catatan bentrok dan tidak ditimpa.` : ' Tidak ada yang bentrok.'}`, `${r.added} new records merged.${r.conflicts.length ? ` ${r.conflicts.length} records conflicted and were not overwritten.` : ' No conflicts.'}`) })
     } catch (e) { setMsg({ tone: 'danger', text: (e as Error).message }) }
   }
 
@@ -242,17 +249,17 @@ function Book() {
       <section className={`verdict ${problems === undefined ? '' : ok ? 'verdict-ok' : 'verdict-bad'}`} aria-live="polite">
         {ok ? <ShieldCheck size={32} aria-hidden /> : <ShieldAlert size={32} aria-hidden />}
         <div>
-          <h2>{problems === undefined ? 'Memeriksa…' : ok ? 'Buku utuh' : `${problems.length} catatan tidak cocok`}</h2>
+          <h2>{problems === undefined ? t('Memeriksa…', 'Checking…') : ok ? t('Buku utuh', 'Ledger intact') : t(`${problems.length} catatan tidak cocok`, `${problems.length} records do not match`)}</h2>
           <p>{ok
-            ? `${entries?.length ?? 0} catatan dari ${devices.length} HP diperiksa ulang barusan. Tidak ada yang diubah, dihapus, atau disisipkan.`
-            : 'Ada catatan yang isinya tidak lagi cocok dengan sidiknya. Artinya data diubah di luar aplikasi. Catatan lain tetap aman.'}</p>
+            ? t(`${entries?.length ?? 0} catatan dari ${devices.length} HP diperiksa ulang barusan. Tidak ada yang diubah, dihapus, atau disisipkan.`, `${entries?.length ?? 0} records from ${devices.length} ${devices.length === 1 ? 'phone' : 'phones'} were just re-checked. Nothing was changed, deleted or inserted.`)
+            : t('Ada catatan yang isinya tidak lagi cocok dengan sidiknya. Artinya data diubah di luar aplikasi. Catatan lain tetap aman.', 'Some records no longer match their hash, which means the data was changed outside the app. The other records are still safe.')}</p>
         </div>
       </section>
 
       {!ok && problems && problems.length > 0 && (
         <ul className="problems">
           {problems.slice(0, 20).map((p) => (
-            <li key={p.id + p.problem}><span className="mono">{p.device_id} · No. {String(p.seq).padStart(6, '0')}</span> {p.problem === 'content does not match its hash (edited)' ? 'isi diubah setelah dicatat' : p.problem === 'link to previous entry is broken' ? 'sambungan ke catatan sebelumnya putus' : 'ada catatan hilang atau ganda'}</li>
+            <li key={p.id + p.problem}><span className="mono">{p.device_id} · No. {String(p.seq).padStart(6, '0')}</span> {p.problem === 'content does not match its hash (edited)' ? t('isi diubah setelah dicatat', 'content edited after it was recorded') : p.problem === 'link to previous entry is broken' ? t('sambungan ke catatan sebelumnya putus', 'link to the previous record is broken') : t('ada catatan hilang atau ganda', 'a record is missing or duplicated')}</li>
           ))}
         </ul>
       )}
@@ -260,21 +267,21 @@ function Book() {
       {isDemo && (
         <section className="block demo-lab">
           <div className="block-head">
-            <h2 className="block-title"><FlaskConical size={20} aria-hidden /> Uji coba: ubah satu catatan diam-diam</h2>
-            <Chip tone="warn">Hanya di data demo</Chip>
+            <h2 className="block-title"><FlaskConical size={20} aria-hidden /> {t('Uji coba: ubah satu catatan diam-diam', 'Try it: quietly change one record')}</h2>
+            <Chip tone="warn">{t('Hanya di data demo', 'Demo data only')}</Chip>
           </div>
-          <p className="block-help">Tombol ini menambah 5 kg ke satu nota lama langsung di penyimpanan HP, melewati aplikasi, seperti orang yang mencoba mengubah data. Lihat lencana di atas berubah merah.</p>
+          <p className="block-help">{t('Tombol ini menambah 5 kg ke satu nota lama langsung di penyimpanan HP, melewati aplikasi, seperti orang yang mencoba mengubah data. Lihat lencana di atas berubah merah.', 'This button adds 5 kg to one old receipt straight in the phone\'s storage, going around the app, the way someone tampering with the data would. Watch the badge at the top turn red.')}</p>
           {tampered
-            ? <Button variant="secondary" icon={<RotateCcw size={20} aria-hidden />} onClick={restore}>Kembalikan catatan asli</Button>
-            : <Button variant="danger" icon={<FlaskConical size={20} aria-hidden />} onClick={tamper}>Ubah satu nota</Button>}
+            ? <Button variant="secondary" icon={<RotateCcw size={20} aria-hidden />} onClick={restore}>{t('Kembalikan catatan asli', 'Restore the original record')}</Button>
+            : <Button variant="danger" icon={<FlaskConical size={20} aria-hidden />} onClick={tamper}>{t('Ubah satu nota', 'Change one receipt')}</Button>}
         </section>
       )}
 
       <section className="block">
-        <h2 className="block-title">HP yang mencatat</h2>
+        <h2 className="block-title">{t('HP yang mencatat', 'Recording phones')}</h2>
         <div className="table-wrap">
           <table className="data">
-            <thead><tr><th scope="col">HP</th><th scope="col" className="r">Catatan</th><th scope="col">Sejak</th><th scope="col">Terakhir</th><th scope="col">Sidik ujung</th></tr></thead>
+            <thead><tr><th scope="col">{t('HP', 'Phone')}</th><th scope="col" className="r">{t('Catatan', 'Records')}</th><th scope="col">{t('Sejak', 'Since')}</th><th scope="col">{t('Terakhir', 'Latest')}</th><th scope="col">{t('Sidik ujung', 'Chain tip')}</th></tr></thead>
             <tbody>{devices.map(([d, v]) => (
               <tr key={d}><th scope="row" className="mono">{d}</th><td className="r">{v.n}</td><td>{dateLong(v.first)}</td><td>{dateTime(v.last)}</td><td className="mono">{v.tip.slice(0, 12)}</td></tr>
             ))}</tbody>
@@ -283,11 +290,11 @@ function Book() {
       </section>
 
       <section className="block">
-        <h2 className="block-title">Cadangan dan gabung HP</h2>
-        <p className="block-help">Simpan buku ke satu file untuk cadangan, atau gabungkan catatan dari HP pengurus lain. Menggabung file yang sama dua kali tidak menggandakan apa pun.</p>
+        <h2 className="block-title">{t('Cadangan dan gabung HP', 'Backup and merge phones')}</h2>
+        <p className="block-help">{t('Simpan buku ke satu file untuk cadangan, atau gabungkan catatan dari HP pengurus lain. Menggabung file yang sama dua kali tidak menggandakan apa pun.', 'Save the ledger to one file as a backup, or merge records from another committee member\'s phone. Merging the same file twice never doubles anything.')}</p>
         <div className="row-actions">
-          <Button variant="primary" icon={<Download size={20} aria-hidden />} onClick={doExport}>Simpan ke file</Button>
-          <Button variant="secondary" icon={<Upload size={20} aria-hidden />} onClick={() => file.current?.click()}>Gabung dari file</Button>
+          <Button variant="primary" icon={<Download size={20} aria-hidden />} onClick={doExport}>{t('Simpan ke file', 'Save to file')}</Button>
+          <Button variant="secondary" icon={<Upload size={20} aria-hidden />} onClick={() => file.current?.click()}>{t('Gabung dari file', 'Merge from file')}</Button>
           <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) doImport(f); e.target.value = '' }} />
         </div>
         {msg && <p className={`notice notice-${msg.tone}`} role="status">{msg.text}</p>}
