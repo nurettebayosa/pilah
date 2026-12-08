@@ -30,19 +30,25 @@ export default function Scan() {
   const [frame, setFrame] = useState<{ w: number; h: number } | null>(null)
   const [ask, setAsk] = useState<{ busy: boolean; items?: AskItem[]; note?: string; error?: string }>({ busy: false })
 
-  // The model ships as a static file; the dev server answers unknown paths with index.html, so check the type.
+  // The model ships as two static files: the .onnx and its card (.json), written together by tools/evaluate.py.
+  // The card is checked first: it is tiny, it is cached for offline use, and it says which input size and build
+  // to load. The dev server answers unknown paths with index.html, so a missing card shows up as HTML.
+  const card = useRef<{ imgsz?: number; sha256?: string }>({})
   useEffect(() => {
     let alive = true
-    fetch(MODEL_URL, { method: 'HEAD' })
-      .then((r) => { if (alive) setModel(r.ok && !(r.headers.get('content-type') ?? '').includes('text/html') ? 'loading' : 'missing') })
+    fetch(MODEL_URL.replace(/\.onnx$/, '.json'))
+      .then(async (r) => {
+        if (!r.ok || (r.headers.get('content-type') ?? '').includes('text/html')) throw new Error('no model card')
+        card.current = await r.json()
+        if (alive) setModel('loading')
+      })
       .catch(() => alive && setModel('missing'))
     return () => { alive = false }
   }, [])
   useEffect(() => {
     if (model !== 'loading') return
-    // The model card says which input size the model was exported at; older builds without one used 640.
-    fetch(MODEL_URL.replace(/\.onnx$/, '.json')).then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
-      .then((card: { imgsz?: number }) => loadDetector(MODEL_URL, CLASSES.length, card.imgsz ?? 640))
+    const { imgsz = 640, sha256 } = card.current
+    loadDetector(sha256 ? `${MODEL_URL}?v=${sha256.slice(0, 12)}` : MODEL_URL, CLASSES.length, imgsz)
       .then((d) => { detector.current = d; setBackend(d.backend); setModel('ready') }).catch(() => setModel('error'))
   }, [model])
 

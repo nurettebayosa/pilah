@@ -64,7 +64,16 @@ export interface Detector {
 /** Loads the model once. `modelUrl` points at the exported .onnx in /public/models. */
 export async function loadDetector(modelUrl: string, nc: number, size = 640, minScore = 0.25): Promise<Detector> {
   const ort: typeof ORT = await import('onnxruntime-web')
-  ort.env.wasm.numThreads = Math.min(4, navigator.hardwareConcurrency || 2)
+  // The runtime is served unbundled from /ort/ (see vite.config.ts). Its worker threads re-load the .mjs by URL,
+  // and that request does not go through the offline cache, so the page fetches it (cache first) and hands the
+  // workers a blob URL instead. The .wasm is compiled once on the page and shared with the workers.
+  const mjs = await fetch('/ort/ort-wasm-simd-threaded.jsep.mjs').then((r) => r.blob())
+  ort.env.wasm.wasmPaths = {
+    mjs: URL.createObjectURL(new Blob([mjs], { type: 'text/javascript' })),
+    wasm: '/ort/ort-wasm-simd-threaded.jsep.wasm',
+  }
+  // Threads need cross-origin isolation (set by the server); without it ORT falls back to one thread by itself.
+  ort.env.wasm.numThreads = crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 2) : 1
   let session: ORT.InferenceSession | undefined
   let backend = 'wasm'
   const hasWebGPU = 'gpu' in navigator

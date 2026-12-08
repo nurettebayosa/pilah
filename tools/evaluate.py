@@ -11,6 +11,7 @@ The test split (150 images) was never used for training or for choosing the chec
 Latency here is measured on this laptop's CPU with one thread, as a floor for comparison; the number that matters,
 on a cheap phone in the browser, is added to the card by hand after measuring it there.
 """
+import hashlib
 import json
 import os
 import shutil
@@ -95,6 +96,7 @@ card = {
     'map50': round(float(m.box.map50), 4),
     'map50_95': round(float(m.box.map), 4),
     'size_mb': round(dest.stat().st_size / 1e6, 2),
+    'sha256': hashlib.sha256(dest.read_bytes()).hexdigest(),  # the app loads the model as ?v=<hash>, so caches never serve a stale one
     'per_class': per_class,
     'confusions': confusions,
     'latency_ms': latency,
