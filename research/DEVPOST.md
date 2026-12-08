@@ -23,7 +23,7 @@ Pilah replaces the exercise book with a phone. The number it is built to move is
 - **Report.** The monthly dashboard and the six-month report the regulation asks for (Permen LHK 14/2021, Pasal 15) come straight from the ledger, ready to print.
 - **Several phones, no server.** Committee members can each record on their own phone and merge by swapping a backup file. Merging the same file twice never counts anything twice.
 
-It works fully offline after the first visit, in Bahasa Indonesia and English.
+It works fully offline after the first visit, in Bahasa Indonesia and English. A unit needs nothing it doesn't already have: an Android phone with Chrome, the link, and its buying prices. There is no server to run and no monthly bill; the book stays on the phone, and backups are files the unit keeps.
 
 ## How I built it
 
