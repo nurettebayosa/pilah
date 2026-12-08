@@ -73,9 +73,40 @@ An optional operator PIN (PBKDF2-SHA256, 210,000 iterations, salted) guards payo
 
 ## The detector
 
-<!-- Fill in after evaluation on the test split: per-class AP, mAP50, model size, latency on a low-end phone, failure cases. -->
-
 YOLO11n fine-tuned on [TACO](http://tacodataset.org) (annotations CC BY 4.0), with TACO's categories regrouped into 13 bank sampah classes. It runs in the browser with onnxruntime-web. The runtime and the model are cached the first time Scan is opened, not up front, so a unit on a data plan only downloads them if it uses the camera.
+
+Measured on the held-out test split (150 photos never used for training or for picking the checkpoint) by `python tools/evaluate.py v1 416 int8`, which also writes the model card the app shows on "How Pilah works":
+
+| Input | mAP@50, float | mAP@50, int8 | int8 time per frame, one laptop core |
+|---|---|---|---|
+| **416 px (shipped)** | 20.3% | **19.5%** | **81 ms** |
+| 640 px | 20.1% | 19.9% | 184 ms |
+
+The int8 file is 4.4 MB (3.6 MB over the wire); the float one is 10.6 MB.
+
+A bigger input bought nothing, so the app uses 416 px; int8 costs 0.8 points and saves 6 MB of a prepaid data plan. In the browser, with the page cross-origin isolated so the runtime can use several cores, a photo takes about 130 ms on a laptop. Phone latency: {PHONE_MS} ms on {PHONE}.
+
+These numbers are for the checkpoint after epoch 19 of 60, the one live now; training continues and the table will be updated with the final one.
+
+<details><summary>AP@50 per class</summary>
+
+| Class | AP@50 | Test boxes |
+|---|---|---|
+| Can / metal | 44.4% | 33 |
+| Plastic bottle | 37.1% | 27 |
+| Styrofoam | 33.1% | 8 |
+| Plastic cup | 20.1% | 15 |
+| Plastic bag / film | 19.6% | 40 |
+| Glass | 17.5% | 14 |
+| Sachet / multilayer pack | 17.5% | 27 |
+| Other plastic (tubs, straws, cutlery) | 16.4% | 58 |
+| Paper / cardboard | 15.4% | 27 |
+| Paper cup / tissue | 14.4% | 11 |
+| Drink carton (milk/juice) | 10.2% | 9 |
+| Plastic cap | 7.8% | 29 |
+| Cigarette butt | 0.4% | 70 |
+
+</details>
 
 Known gaps: TACO is mostly outdoor litter and has almost no food waste or batteries, so organic and hazardous items rely on the operator's choice and on "Ask Pilah".
 
