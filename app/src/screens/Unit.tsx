@@ -113,6 +113,12 @@ export default function Unit() {
       <PinSettings />
 
       <section className="block">
+        <h2 className="block-title">{t('Cara kerja Pilah', 'How Pilah works')}</h2>
+        <p className="block-help">{t('Rantai sidik, tanda tangan HP, nota yang bisa dicek, dan angka uji model kamera, diukur di HP ini.', 'The hash chain, phone signatures, checkable receipts and the camera model’s test numbers, measured on this phone.')}</p>
+        <a className="link-inline" href="#/cara-kerja">{t('Buka penjelasannya', 'Open the explanation')}</a>
+      </section>
+
+      <section className="block">
         <h2 className="block-title">Data</h2>
         <p className="block-help">{t(`${entries?.length ?? 0} catatan di HP ini${isDemo ? ', termasuk data demo' : ''}. Simpan cadangan sebelum menghapus.`, `${entries?.length ?? 0} records on this phone${isDemo ? ', including demo data' : ''}. Save a backup before deleting.`)}</p>
         <div className="row-actions">

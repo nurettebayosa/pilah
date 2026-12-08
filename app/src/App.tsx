@@ -15,6 +15,7 @@ const Laporan = lazy(() => import('./screens/Laporan'))
 const Scan = lazy(() => import('./screens/Scan'))
 const Unit = lazy(() => import('./screens/Unit'))
 const Cek = lazy(() => import('./screens/Cek'))
+const CaraKerja = lazy(() => import('./screens/CaraKerja'))
 
 const AREAS = () => [
   { key: 'setor', label: t('Setor', 'Deposit'), icon: ClipboardList },
@@ -32,7 +33,7 @@ function Shell() {
   if (entries === undefined) return <div className="boot" aria-busy="true" />
   // A scanned receipt opens on any phone, Pilah user or not, so it stands outside the operator shell.
   if (area === 'cek') return <Suspense fallback={<div className="boot" aria-busy="true" />}><Cek code={route.slice(1).join('/')} /></Suspense>
-  if (entries.length === 0 && area !== 'unit') return <Welcome />
+  if (entries.length === 0 && area !== 'unit' && area !== 'cara-kerja') return <Welcome />
 
   let screen: ReactNode
   switch (area) {
@@ -40,6 +41,7 @@ function Shell() {
     case 'nasabah': screen = <Nasabah id={route[1]} />; break
     case 'laporan': screen = <Laporan view={route[1]} />; break
     case 'unit': screen = <Unit />; break
+    case 'cara-kerja': screen = <CaraKerja />; break
     default: screen = <Setor />
   }
 

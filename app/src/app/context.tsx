@@ -67,6 +67,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => sub.unsubscribe()
   }, [])
 
+  // Once there is something worth keeping, ask the browser not to evict it under storage pressure.
+  // Chrome grants this silently for an installed app; it is a request, not a guarantee, so backups still matter.
+  const hasData = !!entries?.length
+  useEffect(() => { if (hasData) navigator.storage?.persist?.().catch(() => {}) }, [hasData])
+
   const value = useMemo<Ctx>(() => ({
     entries, state, problems, unitName, operator, deviceId,
     isDemo: !!entries?.some((e) => e.unit_id === 'unit-demo'),

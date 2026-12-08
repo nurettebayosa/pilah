@@ -41,6 +41,7 @@ export function Welcome() {
         <Button variant="secondary" block onClick={demo} busy={busy === 'demo'} disabled={!!busy}>{t('Lihat dengan data demo', 'Explore with demo data')}</Button>
         <p className="welcome-fine">{t('Data demo berisi unit fiktif dengan 24 nasabah selama 6 bulan, ditandai "Data demo" di setiap layar. Bisa dihapus kapan saja dari menu Unit.',
           'The demo is a fictional unit with 24 members over 6 months, marked "Demo data" on every screen. Remove it any time from the Unit menu.')}</p>
+        <p className="welcome-fine"><a className="link-inline" href="#/cara-kerja">{t('Cara kerja Pilah: keamanan, offline, model kamera', 'How Pilah works: security, offline, the camera model')}</a></p>
       </div>
     </main>
   )
