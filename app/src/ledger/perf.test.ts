@@ -24,7 +24,7 @@ const time = async (f: () => unknown, runs = 3) => {
   return Math.min(...ms)
 }
 
-describe.skipIf(!process.env.PERF)('performance', () => {
+describe.skipIf(!import.meta.env.PERF && !(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.PERF)('performance', () => {
   it('verify and fold at 1k and 10k entries', async () => {
     for (const n of [1_000, 10_000]) {
       const b = await book(n)
