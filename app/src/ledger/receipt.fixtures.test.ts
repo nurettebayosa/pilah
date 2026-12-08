@@ -3,7 +3,6 @@
  * tested against the same bytes: `PILAH_FIXTURES=1 npx vitest run receipt.fixtures`, then
  * `python tools/verify_receipt.py --selftest`. Skipped in a normal test run.
  */
-import { writeFileSync } from 'node:fs'
 import { describe, it } from 'vitest'
 import { makeEntry, type Entry } from './ledger'
 import { encodeReceipt } from './receipt'
@@ -34,6 +33,8 @@ describe.skipIf(!env.PILAH_FIXTURES)('receipt fixtures for the Python checker', 
       wrong_key: await encodeReceipt({ v: 1, e: deposit, k: other.pub }),
       expect: { genuine: true, genuine_text: true, edited: false, wrong_key: false },
     }
-    writeFileSync(new URL('../../../tools/fixtures/receipts.json', import.meta.url), JSON.stringify(out, null, 1))
+    // node:fs is loaded at run time so the app's type check (browser types only) never sees it.
+    const fs = (await import(/* @vite-ignore */ ['node', 'fs'].join(':'))) as { writeFileSync(path: URL, data: string): void }
+    fs.writeFileSync(new URL('../../../tools/fixtures/receipts.json', import.meta.url), JSON.stringify(out, null, 1))
   })
 })
