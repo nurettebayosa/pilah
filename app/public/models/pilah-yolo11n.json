@@ -1,0 +1,280 @@
+{
+ "model": "YOLO11n, 416×416, int8",
+ "precision": "int8 (static QDQ, per-channel; first layer and head in float)",
+ "map50_fp32": 0.2032,
+ "imgsz": 416,
+ "classes": 13,
+ "train_images": 1200,
+ "test_images": 150,
+ "map50": 0.1952,
+ "map50_95": 0.1476,
+ "size_mb": 4.41,
+ "sha256": "d0b074db5012177c7e5eee6697d22749e793bc4d9c37d5b00429db44290040c4",
+ "per_class": [
+  {
+   "key": "botol_plastik",
+   "label_en": "Plastic bottle",
+   "label_id": "Botol plastik",
+   "ap50": 0.371,
+   "instances": 27
+  },
+  {
+   "key": "gelas_plastik",
+   "label_en": "Plastic cup",
+   "label_id": "Gelas plastik",
+   "ap50": 0.2006,
+   "instances": 15
+  },
+  {
+   "key": "tutup_plastik",
+   "label_en": "Plastic cap",
+   "label_id": "Tutup plastik",
+   "ap50": 0.0782,
+   "instances": 29
+  },
+  {
+   "key": "logam",
+   "label_en": "Can / metal",
+   "label_id": "Kaleng / logam",
+   "ap50": 0.4438,
+   "instances": 33
+  },
+  {
+   "key": "kaca",
+   "label_en": "Glass",
+   "label_id": "Kaca",
+   "ap50": 0.1751,
+   "instances": 14
+  },
+  {
+   "key": "kertas_kardus",
+   "label_en": "Paper / cardboard",
+   "label_id": "Kertas / kardus",
+   "ap50": 0.1536,
+   "instances": 27
+  },
+  {
+   "key": "karton_kemasan",
+   "label_en": "Drink carton (milk/juice)",
+   "label_id": "Karton kemasan (susu/jus)",
+   "ap50": 0.1015,
+   "instances": 9
+  },
+  {
+   "key": "plastik_film",
+   "label_en": "Plastic bag / film",
+   "label_id": "Kresek / plastik film",
+   "ap50": 0.1962,
+   "instances": 40
+  },
+  {
+   "key": "sachet",
+   "label_en": "Sachet / multilayer pack",
+   "label_id": "Sachet / kemasan berlapis",
+   "ap50": 0.1749,
+   "instances": 27
+  },
+  {
+   "key": "styrofoam",
+   "label_en": "Styrofoam",
+   "label_id": "Styrofoam",
+   "ap50": 0.3313,
+   "instances": 8
+  },
+  {
+   "key": "puntung",
+   "label_en": "Cigarette butt",
+   "label_id": "Puntung rokok",
+   "ap50": 0.0041,
+   "instances": 70
+  },
+  {
+   "key": "plastik_lain",
+   "label_en": "Other plastic (tubs, straws, cutlery)",
+   "label_id": "Plastik lain (wadah, sedotan, alat makan)",
+   "ap50": 0.1636,
+   "instances": 58
+  },
+  {
+   "key": "kertas_berlapis",
+   "label_en": "Paper cup / tissue",
+   "label_id": "Gelas kertas / tisu",
+   "ap50": 0.1443,
+   "instances": 11
+  }
+ ],
+ "confusions": [
+  {
+   "key": "botol_plastik",
+   "label_en": "Plastic bottle",
+   "label_id": "Botol plastik",
+   "found": 0.37,
+   "missed": 0.111,
+   "mistaken_for": {
+    "key": "logam",
+    "label_en": "Can / metal",
+    "label_id": "Kaleng / logam",
+    "share": 0.222
+   }
+  },
+  {
+   "key": "gelas_plastik",
+   "label_en": "Plastic cup",
+   "label_id": "Gelas plastik",
+   "found": 0.067,
+   "missed": 0.133,
+   "mistaken_for": {
+    "key": "botol_plastik",
+    "label_en": "Plastic bottle",
+    "label_id": "Botol plastik",
+    "share": 0.333
+   }
+  },
+  {
+   "key": "tutup_plastik",
+   "label_en": "Plastic cap",
+   "label_id": "Tutup plastik",
+   "found": 0.172,
+   "missed": 0.31,
+   "mistaken_for": {
+    "key": "logam",
+    "label_en": "Can / metal",
+    "label_id": "Kaleng / logam",
+    "share": 0.172
+   }
+  },
+  {
+   "key": "logam",
+   "label_en": "Can / metal",
+   "label_id": "Kaleng / logam",
+   "found": 0.636,
+   "missed": 0.121,
+   "mistaken_for": {
+    "key": "tutup_plastik",
+    "label_en": "Plastic cap",
+    "label_id": "Tutup plastik",
+    "share": 0.121
+   }
+  },
+  {
+   "key": "kaca",
+   "label_en": "Glass",
+   "label_id": "Kaca",
+   "found": 0.214,
+   "missed": 0.357,
+   "mistaken_for": {
+    "key": "logam",
+    "label_en": "Can / metal",
+    "label_id": "Kaleng / logam",
+    "share": 0.214
+   }
+  },
+  {
+   "key": "kertas_kardus",
+   "label_en": "Paper / cardboard",
+   "label_id": "Kertas / kardus",
+   "found": 0.333,
+   "missed": 0.074,
+   "mistaken_for": {
+    "key": "sachet",
+    "label_en": "Sachet / multilayer pack",
+    "label_id": "Sachet / kemasan berlapis",
+    "share": 0.185
+   }
+  },
+  {
+   "key": "karton_kemasan",
+   "label_en": "Drink carton (milk/juice)",
+   "label_id": "Karton kemasan (susu/jus)",
+   "found": 0.0,
+   "missed": 0.111,
+   "mistaken_for": {
+    "key": "sachet",
+    "label_en": "Sachet / multilayer pack",
+    "label_id": "Sachet / kemasan berlapis",
+    "share": 0.444
+   }
+  },
+  {
+   "key": "plastik_film",
+   "label_en": "Plastic bag / film",
+   "label_id": "Kresek / plastik film",
+   "found": 0.275,
+   "missed": 0.175,
+   "mistaken_for": {
+    "key": "sachet",
+    "label_en": "Sachet / multilayer pack",
+    "label_id": "Sachet / kemasan berlapis",
+    "share": 0.175
+   }
+  },
+  {
+   "key": "sachet",
+   "label_en": "Sachet / multilayer pack",
+   "label_id": "Sachet / kemasan berlapis",
+   "found": 0.259,
+   "missed": 0.148,
+   "mistaken_for": {
+    "key": "logam",
+    "label_en": "Can / metal",
+    "label_id": "Kaleng / logam",
+    "share": 0.185
+   }
+  },
+  {
+   "key": "styrofoam",
+   "label_en": "Styrofoam",
+   "label_id": "Styrofoam",
+   "found": 0.125,
+   "missed": 0.125,
+   "mistaken_for": {
+    "key": "kertas_kardus",
+    "label_en": "Paper / cardboard",
+    "label_id": "Kertas / kardus",
+    "share": 0.375
+   }
+  },
+  {
+   "key": "puntung",
+   "label_en": "Cigarette butt",
+   "label_id": "Puntung rokok",
+   "found": 0.129,
+   "missed": 0.814,
+   "mistaken_for": null
+  },
+  {
+   "key": "plastik_lain",
+   "label_en": "Other plastic (tubs, straws, cutlery)",
+   "label_id": "Plastik lain (wadah, sedotan, alat makan)",
+   "found": 0.224,
+   "missed": 0.466,
+   "mistaken_for": {
+    "key": "puntung",
+    "label_en": "Cigarette butt",
+    "label_id": "Puntung rokok",
+    "share": 0.086
+   }
+  },
+  {
+   "key": "kertas_berlapis",
+   "label_en": "Paper cup / tissue",
+   "label_id": "Gelas kertas / tisu",
+   "found": 0.0,
+   "missed": 0.0,
+   "mistaken_for": {
+    "key": "logam",
+    "label_en": "Can / metal",
+    "label_id": "Kaleng / logam",
+    "share": 0.545
+   }
+  }
+ ],
+ "latency_ms": [
+  {
+   "device": "laptop CPU, 1 thread",
+   "ms": 81
+  }
+ ],
+ "dataset": "TACO (tacodataset.org), annotations CC BY 4.0, regrouped into bank sampah classes",
+ "checkpoint": "runs/v1/weights/best.pt, chosen on the validation split"
+}
