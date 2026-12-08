@@ -1,0 +1,41 @@
+{
+  "_note": "Shared by the training pipeline (tools/) and the app (app/src). Detector classes are regrouped TACO categories. Prices are EXAMPLES from public reports (see price_sources); every unit sets its own price list in the app.",
+  "detector_classes": [
+    {"id": 0, "key": "botol_plastik", "label": "Botol plastik", "taco": ["Clear plastic bottle", "Other plastic bottle"], "ledger": "botol_pet", "tip": "Kosongkan, bilas, lepas tutup dan label kalau bisa, lalu pipihkan."},
+    {"id": 1, "key": "gelas_plastik", "label": "Gelas plastik", "taco": ["Disposable plastic cup", "Other plastic cup"], "ledger": "gelas_plastik", "tip": "Bilas sisa minuman, lepas tutup segel, pisahkan bening dan berwarna."},
+    {"id": 2, "key": "tutup_plastik", "label": "Tutup plastik", "taco": ["Plastic bottle cap", "Plastic lid"], "ledger": "tutup_botol", "tip": "Kumpulkan terpisah, tutup botol dihargai tersendiri."},
+    {"id": 3, "key": "logam", "label": "Kaleng / logam", "taco": ["Drink can", "Food Can", "Aerosol", "Metal bottle cap", "Metal lid", "Pop tab", "Scrap metal", "Aluminium foil"], "ledger": "kaleng_logam", "tip": "Bilas, pipihkan kaleng. Kaleng aerosol harus benar-benar kosong."},
+    {"id": 4, "key": "kaca", "label": "Kaca", "taco": ["Glass bottle", "Glass jar", "Glass cup", "Broken glass"], "ledger": "kaca", "tip": "Jangan dipecah. Kaca pecah dibungkus kertas tebal dan ditandai."},
+    {"id": 5, "key": "kertas_kardus", "label": "Kertas / kardus", "taco": ["Corrugated carton", "Other carton", "Egg carton", "Toilet tube", "Normal paper", "Magazine paper", "Wrapping paper", "Paper bag", "Pizza box"], "ledger": "kardus", "tip": "Harus kering dan tidak berminyak. Lipat kardus supaya rata."},
+    {"id": 6, "key": "karton_kemasan", "label": "Karton kemasan (susu/jus)", "taco": ["Drink carton", "Meal carton"], "ledger": "karton_ubc", "tip": "Bilas, buka lipatan, keringkan. Tidak semua unit menerima, cek daftar harga."},
+    {"id": 7, "key": "plastik_film", "label": "Kresek / plastik film", "taco": ["Plastic film", "Single-use carrier bag", "Garbage bag", "Polypropylene bag", "Six pack rings"], "ledger": "plastik_film", "tip": "Harus bersih dan kering. Kresek kotor masuk residu."},
+    {"id": 8, "key": "sachet", "label": "Sachet / kemasan berlapis", "taco": ["Other plastic wrapper", "Crisp packet", "Aluminium blister pack", "Carded blister pack", "Squeezable tube"], "ledger": "residu", "residu": true, "tip": "Kemasan berlapis (multilayer) umumnya tidak laku. Jangan dicampur ke plastik."},
+    {"id": 9, "key": "styrofoam", "label": "Styrofoam", "taco": ["Styrofoam piece", "Foam cup", "Foam food container"], "ledger": "residu", "residu": true, "tip": "Umumnya ditolak bank sampah. Kurangi pemakaian."},
+    {"id": 10, "key": "puntung", "label": "Puntung rokok", "taco": ["Cigarette"], "ledger": "residu", "residu": true, "tip": "Residu beracun. Jangan dicampur ke sampah pilahan."},
+    {"id": 11, "key": "plastik_lain", "label": "Plastik lain (wadah, sedotan, alat makan)", "taco": ["Other plastic", "Spread tub", "Tupperware", "Disposable food container", "Other plastic container", "Plastic utensils", "Plastic straw", "Plastic glooves"], "ledger": "plastik_keras", "tip": "Wadah keras bersih biasanya laku sebagai plastik keras. Sedotan dan alat makan sekali pakai umumnya residu."},
+    {"id": 12, "key": "kertas_berlapis", "label": "Gelas kertas / tisu", "taco": ["Paper cup", "Tissues", "Paper straw", "Plastified paper bag"], "ledger": "residu", "residu": true, "tip": "Gelas kertas berlapis plastik dan tisu bekas tidak bisa didaur ulang bersama kertas."}
+  ],
+  "ledger_categories": [
+    {"key": "botol_pet", "label": "Botol PET", "group": "Plastik", "example_price": 5000},
+    {"key": "gelas_plastik", "label": "Gelas plastik bening", "group": "Plastik", "example_price": 2500},
+    {"key": "tutup_botol", "label": "Tutup botol", "group": "Plastik", "example_price": 3500},
+    {"key": "plastik_keras", "label": "Plastik keras / wadah", "group": "Plastik", "example_price": 1500},
+    {"key": "plastik_film", "label": "Plastik film / kresek bersih", "group": "Plastik", "example_price": 500},
+    {"key": "kardus", "label": "Kardus", "group": "Kertas", "example_price": 1200},
+    {"key": "kertas_hvs", "label": "Kertas HVS / arsip", "group": "Kertas", "example_price": 1000},
+    {"key": "karton_ubc", "label": "Karton kemasan (UBC)", "group": "Kertas", "example_price": 500},
+    {"key": "kaleng_logam", "label": "Kaleng / logam campur", "group": "Logam", "example_price": 2500},
+    {"key": "aluminium", "label": "Aluminium", "group": "Logam", "example_price": 8000},
+    {"key": "kaca", "label": "Botol kaca", "group": "Kaca", "example_price": 300},
+    {"key": "minyak_jelantah", "label": "Minyak jelantah (per kg)", "group": "Lainnya", "example_price": 5000},
+    {"key": "organik", "label": "Organik (untuk kompos/maggot)", "group": "Lainnya", "example_price": 0},
+    {"key": "residu", "label": "Residu (ditolak)", "group": "Ditolak", "example_price": 0, "reject": true},
+    {"key": "b3", "label": "B3: baterai, lampu, obat (ditolak, ke dropbox B3)", "group": "Ditolak", "example_price": 0, "reject": true}
+  ],
+  "price_sources": [
+    "Botol bekas Rp5.000/kg, Tangerang Selatan 2025: https://finance.detik.com/berita-ekonomi-bisnis/d-8214744/cara-pemulung-di-tangsel-raup-rp-1-2-miliar-tiap-bulan",
+    "Gelas bening Rp1.200-3.700/kg, Oktober 2025: https://www.idxchannel.com/milenomic/catat-ini-daftar-harga-rongsok-gelas-plastik-per-kg-di-pengepul-dan-bank-sampah/all",
+    "Kertas Rp500-1.400/kg, aluminium Rp4.500-10.500/kg, Bank Sampah Ngemplak Asri 2025: https://eprints.poltekkesjogja.ac.id/23841/7/Conclusion.%20pdf.pdf",
+    "Karton Rp700-1.500/kg, Jayapura: https://megapolitan.antaranews.com/berita/294309/dlh-jayapura-ajak-warga-kumpulkan-sampah-plastik-lewat-bank-sampah"
+  ]
+}

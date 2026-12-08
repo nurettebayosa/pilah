@@ -1,0 +1,90 @@
+/**
+ * POST /api/ask: "Tanya Pilah". The on-device detector is unsure, so the photo goes to a vision LLM.
+ * The key stays server-side. The answer is validated against the unit's category list, so the model
+ * can never invent a category or a price. Best-effort per-IP rate limit (per warm instance).
+ */
+import taxonomy from '../src/taxonomy.json' with { type: 'json' }
+
+const CATEGORIES = taxonomy.ledger_categories.map((c) => c.key)
+const MAX_BYTES = 900_000
+const hits = new Map<string, number[]>()
+
+const SYSTEM = `Kamu membantu petugas bank sampah di Indonesia memilah sampah dari foto.
+Kategori yang boleh dipakai (key): ${CATEGORIES.join(', ')}.
+Aturan: sampah berlapis (sachet, bungkus mi, kemasan snack), styrofoam, tisu, popok dan puntung = "residu".
+Baterai, lampu, obat, kaleng cat/pestisida = "b3". Sisa makanan dan daun = "organik".
+Kalau barang kotor berminyak (kardus pizza, kresek berlemak), sebut di "persiapan" dan pakai "residu" bila tidak bisa dibersihkan.
+Jawab JSON saja: {"items":[{"nama":"nama barang dalam bahasa sehari-hari","kategori":"key","yakin":0-1,"persiapan":"satu kalimat"}],"catatan":"opsional, satu kalimat"}.
+Maksimal 6 item. Jangan mengarang harga.`
+
+interface Item { nama: string; kategori: string; yakin: number; persiapan: string }
+
+export function validate(raw: unknown): { items: Item[]; catatan?: string } {
+  const r = (raw ?? {}) as { items?: unknown; catatan?: unknown }
+  const items = (Array.isArray(r.items) ? r.items : []).slice(0, 6).flatMap((x) => {
+    const it = x as Partial<Item>
+    if (typeof it.nama !== 'string' || typeof it.kategori !== 'string' || !CATEGORIES.includes(it.kategori)) return []
+    const yakin = typeof it.yakin === 'number' ? Math.max(0, Math.min(1, it.yakin)) : 0.5
+    return [{ nama: it.nama.slice(0, 60), kategori: it.kategori, yakin, persiapan: String(it.persiapan ?? '').slice(0, 160) }]
+  })
+  return { items, ...(typeof r.catatan === 'string' ? { catatan: r.catatan.slice(0, 200) } : {}) }
+}
+
+function limited(ip: string, perMinute = 6): boolean {
+  const now = Date.now()
+  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 60_000)
+  recent.push(now)
+  hits.set(ip, recent)
+  return recent.length > perMinute
+}
+
+export default async function handler(req: Request): Promise<Response> {
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+  if (req.method !== 'POST') return json({ error: 'POST saja' }, 405)
+  const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'anon'
+  if (limited(ip)) return json({ error: 'Terlalu sering. Coba lagi sebentar.' }, 429)
+  const key = process.env.GEMINI_API_KEY
+  if (!key) return json({ error: 'Tanya Pilah belum diaktifkan di server ini.' }, 503)
+
+  let image: string
+  try {
+    ({ image } = (await req.json()) as { image: string })
+  } catch {
+    return json({ error: 'Body harus JSON {image: dataURL}' }, 400)
+  }
+  if (typeof image !== 'string' || !/^data:image\/(jpeg|png|webp);base64,/.test(image)) return json({ error: 'Gambar tidak valid' }, 400)
+  if (image.length * 0.75 > MAX_BYTES) return json({ error: 'Gambar terlalu besar' }, 413)
+
+  const body = {
+    model: 'gemini-2.5-flash',
+    temperature: 0.1,
+    response_format: { type: 'json_object' },
+    messages: [
+      { role: 'system', content: SYSTEM },
+      { role: 'user', content: [{ type: 'text', text: 'Pilah barang di foto ini.' }, { type: 'image_url', image_url: { url: image } }] },
+    ],
+  }
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(25_000),
+    }).catch(() => null)
+    if (!r) continue
+    if (r.status === 429 || r.status >= 500) { await new Promise((s) => setTimeout(s, 1200)); continue }
+    if (!r.ok) return json({ error: `Model menolak (${r.status})` }, 502)
+    const data = (await r.json()) as { choices?: { message?: { content?: string } }[] }
+    const text = data.choices?.[0]?.message?.content ?? ''
+    try {
+      const m = text.match(/\{[\s\S]*\}/)
+      return json(validate(JSON.parse(m ? m[0] : text)))
+    } catch {
+      return json({ error: 'Jawaban model tidak bisa dibaca' }, 502)
+    }
+  }
+  return json({ error: 'Layanan sedang sibuk. Coba lagi.' }, 503)
+}
+
+export const config = { runtime: 'edge' }

@@ -1,0 +1,12 @@
+data/
+runs/
+*.pt
+!app/public/models/*.onnx
+node_modules/
+app/dist/
+.vercel
+.env*
+research/*.pdf
+.impeccable/mocks/
+.impeccable/questions/*.log
+__pycache__/
