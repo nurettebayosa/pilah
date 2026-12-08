@@ -1,0 +1,88 @@
+# Pilah
+
+**A passbook for Indonesia's bank sampah that works on one cheap phone, offline, and gives every member a receipt they can check.**
+
+A bank sampah (waste bank) is a neighbourhood unit where residents deposit sorted recyclables, the operator weighs them, and the value goes into the member's savings. There are about 25,000 of them, with 890,000 active members, and the government wants 83,000 more by 2029. Most keep their books by hand in an exercise book. Many members have no passbook. Most households still do not sort. Sources for all of this are in [research/IMPACT.md](research/IMPACT.md).
+
+Pilah replaces the exercise book with:
+
+- **A signed ledger.** Every deposit, payout and price change is an entry. The entries are hash-chained, and each one is signed by the phone that wrote it. Nothing is edited or deleted; a mistake is fixed with a new correction entry.
+- **A receipt the member keeps.** After each deposit the member gets a receipt with a QR code and a WhatsApp link. Anyone can open it, offline, and see whether it is genuine.
+- **A nudge to sort better.** The receipt compares this deposit's rejected share with the member's own last three, and gives one tip for the most common reason things were turned away.
+- **The report the law asks for.** Permen LHK 14/2021 Pasal 15 asks every unit to report to its district at least every six months. Pilah builds the monthly and six-month report from the ledger and prints it.
+- **A camera that names what you hold.** An on-device detector labels items with their bank sampah category and a preparation tip. When it is unsure, "Ask Pilah" sends one photo to a vision model.
+
+The interface is in Bahasa Indonesia and English and switches with one tap.
+
+**Try it:** _link added at deploy_ · **Video:** _link added at submission_
+
+## Why it is built this way
+
+| What the sources say | What Pilah does |
+|---|---|
+| Units have no computer and no internet | One phone. Installs as a PWA; works fully offline after the first visit. Several phones merge by swapping a backup file, so no server is needed. |
+| Most members have no passbook, and trust suffers | A signed receipt per deposit, shareable on WhatsApp, checkable by anyone |
+| Hand-written records are slow to add up and easy to get wrong | Balances are computed from entries, never typed in. Reports are one tap. |
+| Most households do not sort | Per-member feedback on every receipt, plus scan-to-name |
+
+## How the trust works
+
+Each phone generates an ECDSA P-256 key the first time it records something. The private half is created non-extractable inside WebCrypto, so the app itself cannot read it out. The public half is written into the phone's own chain as its first entry. Every later entry is signed over its SHA-256 hash.
+
+`verify()` checks every chain on the phone whenever the ledger changes, including after a merge:
+
+1. each entry's hash is recomputed from its content;
+2. each entry points to the previous entry's hash on the same phone;
+3. each chain starts with a signing key, and every later entry carries a valid signature from that phone's current key.
+
+A receipt carries the entry, its signature and the public key, packed and compressed into the URL fragment, so the page that checks it never sends it anywhere. On a phone that holds the ledger, the check also says whether the receipt matches the book, is missing from it, or differs from it.
+
+### What this catches, and what it does not
+
+| Attack | Caught? |
+|---|---|
+| Someone edits an old deposit in the phone's storage | Yes: the hash no longer matches |
+| They also recompute every hash after the edit | Yes: the signatures no longer match |
+| The unit changes a deposit a member already has a receipt for | Yes: the member's receipt still verifies, and checking it on the unit's phone shows "differs" |
+| Someone with the phone rebuilds the whole book under a new key | Not by the ledger alone. It shows up in two places: members' old receipts carry the old key's fingerprint, and the printed report lists each phone's key fingerprint, so the district's copy from last time will not match |
+| An operator writes down the wrong weight at the scale | No. Pilah records what it is told. The receipt at least lets the member see the weight the same day. |
+| A lost phone with no backup | The data is gone. A backup file can be saved at any time and merged into any committee phone. |
+
+An optional operator PIN (PBKDF2-SHA256, 210,000 iterations, salted) guards payouts, corrections, prices, merges and deleting the book. It stops a member or a passer-by from using an unlocked phone. It does not stop someone who copies the storage; that is what the signatures are for.
+
+### Tested
+
+- Unit tests for the ledger, merge, receipts, nudges, reports, formatting and the detector's post-processing.
+- Property tests (fast-check): any order of backups, stale or repeated, across 2–3 phones, always converges to the same book, counts every deposit once, and still verifies.
+- A forgery test: rebuilding the chain's hashes after an edit is caught by the signatures.
+- Performance: verifying 10,000 entries takes about 1.7 s cold and 0.7 s warm on a laptop CPU (`PERF=1 npx vitest run perf`).
+
+## The detector
+
+<!-- Fill in after evaluation on the test split: per-class AP, mAP50, model size, latency on a low-end phone, failure cases. -->
+
+YOLO11n fine-tuned on [TACO](http://tacodataset.org) (annotations CC BY 4.0), with TACO's categories regrouped into 13 bank sampah classes. It runs in the browser with onnxruntime-web. The runtime and the model are cached the first time Scan is opened, not up front, so a unit on a data plan only downloads them if it uses the camera.
+
+Known gaps: TACO is mostly outdoor litter and has almost no food waste or batteries, so organic and hazardous items rely on the operator's choice and on "Ask Pilah".
+
+## Run it
+
+```sh
+cd app
+npm install
+npm run dev          # http://localhost:5173
+npx vitest run       # tests
+npm run build        # production build with the service worker
+```
+
+"Ask Pilah" needs `GEMINI_API_KEY` set for the `api/ask` serverless function. Everything else runs without any key or server.
+
+To rebuild the dataset and train the detector: `tools/fetch_taco.py`, then `tools/taco_to_yolo.py`, then `tools/train.py`.
+
+## Built with
+
+Vite, React, TypeScript, Dexie (IndexedDB), WebCrypto, onnxruntime-web, Ultralytics YOLO11, vite-plugin-pwa, fast-check, Vitest.
+
+## Licence
+
+AGPL-3.0, because the detector is trained with Ultralytics YOLO11. TACO annotations are CC BY 4.0.

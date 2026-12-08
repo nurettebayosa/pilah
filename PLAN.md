@@ -4,9 +4,8 @@ Deadline: 21 Dec 2026, 12:00 WIB. Internal freeze: 19 Dec (2 days for video, wri
 Rubric (Theme): impact 35, technical execution 25, feasibility 20, presentation 20. Judge notes: research/JUDGES.md.
 
 ## Problem (numbers must stay sourced)
-- Indonesia generated about 33.8 million tonnes of waste in 2024 (SIPSN, as reported by Databoks); food waste about 39%, plastic about 19.6%.
-- About 17,000 bank sampah units in 2023 (KLHK, Rakornas Bank Sampah 2024); government target 83,451 by 2029.
-- Permen LHK 14/2021 requires each unit to record waste type and volume (Pasal 12) and to report to its local government at least every 6 months (Pasal 15). Most units do this on paper.
+- All figures and quotes now live in research/IMPACT.md (checked 8 Dec 2026). Use only those; the earlier Databoks/KLHK figures were replaced.
+- Permen LHK 14/2021 requires each unit to record waste type and volume (Pasal 12) and to report to its local government at least every 6 months (Pasal 15).
 - What breaks recycling value at a unit: unsorted or dirty deposits (contamination) and records nobody can audit.
 
 ## Product
