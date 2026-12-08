@@ -115,24 +115,37 @@ export interface ChainProblem { device_id: string; seq: number; id: string; prob
 export async function verify(entries: Entry[]): Promise<ChainProblem[]> {
   const problems: ChainProblem[] = []
   const byDevice = new Map<string, Entry[]>()
-  for (const e of entries) byDevice.set(e.device_id, [...(byDevice.get(e.device_id) ?? []), e])
-  for (const [device_id, list] of byDevice) {
-    list.sort((a, b) => a.seq - b.seq)
-    let prev = GENESIS
+  for (const e of entries) {
+    const list = byDevice.get(e.device_id)
+    if (list) list.push(e)
+    else byDevice.set(e.device_id, [e])
+  }
+  for (const [device_id, unsorted] of byDevice) {
+    const list = [...unsorted].sort((a, b) => a.seq - b.seq)
+    // Which key must have signed each entry: a key registered by this chain signs itself and everything after it.
+    const keyAt: (string | undefined)[] = []
     let pub: string | undefined
+    for (const e of list) {
+      if (e.payload.type === 'device_key' && e.payload.device_id === device_id) pub = e.payload.public_key
+      keyAt.push(pub)
+    }
+    // Hashing and signature checks are independent per entry, so they run together rather than one by one.
+    const [hashes, sigOk] = await Promise.all([
+      Promise.all(list.map((e) => hashEntry(e))),
+      Promise.all(list.map((e, i) => (keyAt[i] && e.sig ? verifyHash(keyAt[i]!, e.hash, e.sig) : Promise.resolve(true)))),
+    ])
+    let prev = GENESIS
     for (let i = 0; i < list.length; i++) {
       const e = list[i]
       const at = { device_id, seq: e.seq, id: e.id }
       if (e.seq !== i + 1) problems.push({ ...at, problem: `missing or duplicate entry before seq ${e.seq}` })
       if (e.prev_hash !== prev) problems.push({ ...at, problem: 'link to previous entry is broken' })
-      if ((await hashEntry(e)) !== e.hash) problems.push({ ...at, problem: 'content does not match its hash (edited)' })
-      // A key registered by this chain signs itself and everything after it.
-      if (e.payload.type === 'device_key' && e.payload.device_id === device_id) pub = e.payload.public_key
+      if (hashes[i] !== e.hash) problems.push({ ...at, problem: 'content does not match its hash (edited)' })
       // Every chain starts by registering its key, so stripping keys and signatures is not a way around them.
-      if (i === 0 && !pub) problems.push({ ...at, problem: 'chain does not start with a signing key' })
-      if (pub) {
+      if (i === 0 && !keyAt[0]) problems.push({ ...at, problem: 'chain does not start with a signing key' })
+      if (keyAt[i]) {
         if (!e.sig) problems.push({ ...at, problem: 'entry is not signed' })
-        else if (!(await verifyHash(pub, e.hash, e.sig))) problems.push({ ...at, problem: 'signature does not match' })
+        else if (!sigOk[i]) problems.push({ ...at, problem: 'signature does not match' })
       }
       prev = e.hash
     }

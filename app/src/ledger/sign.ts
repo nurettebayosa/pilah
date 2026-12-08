@@ -39,12 +39,23 @@ const importPub = (pub: string) => {
   return imported.get(pub)!
 }
 
+/**
+ * Signature checks are the slow part of a full re-check (~0.5 ms each on a laptop CPU). The answer for a given
+ * (key, hash, signature) never changes, so it is remembered: after the first pass only new entries cost anything.
+ * Content edits still get caught, because the hash itself is recomputed from the content every time.
+ */
+const checked = new Map<string, boolean>()
 export async function verifyHash(pub: string, hashHex: string, sig: string): Promise<boolean> {
+  const memo = `${pub}|${hashHex}|${sig}`
+  const known = checked.get(memo)
+  if (known !== undefined) return known
+  let ok = false
   try {
-    return await crypto.subtle.verify(SIGN, await importPub(pub), fromB64url(sig), hexBytes(hashHex))
-  } catch {
-    return false
-  }
+    ok = await crypto.subtle.verify(SIGN, await importPub(pub), fromB64url(sig), hexBytes(hashHex))
+  } catch { /* malformed key or signature: not valid */ }
+  if (checked.size > 200_000) checked.clear()
+  checked.set(memo, ok)
+  return ok
 }
 
 /** Short fingerprint people can compare by eye: first 4 bytes of SHA-256(public key), as AB12-CD34. */
