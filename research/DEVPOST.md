@@ -1,6 +1,6 @@
 # Devpost write-up (draft)
 
-Fill-ins marked `{…}` come from `app/public/models/pilah-yolo11n.json` and the deployed URL. Every number here is in research/IMPACT.md or measured in the repo. Written in first person; switch to "we" if the team grows.
+Fill-ins marked `{…}` come from `app/public/models/pilah-yolo11n.json` and the deployed URL. Re-measure the "960 ms → 220 ms" line with the final model (640 single-thread vs chosen size multi-thread) before submitting. Every number here is in research/IMPACT.md or measured in the repo. Written in first person; switch to "we" if the team grows.
 
 **Tagline (≤ 200 chars):** A passbook for Indonesia's waste banks that runs on one cheap phone, offline, and gives every member a signed receipt they can check themselves.
 
@@ -8,13 +8,13 @@ Fill-ins marked `{…}` come from `app/public/models/pilah-yolo11n.json` and the
 
 ## Inspiration
 
-Indonesia produces 24.8 million tonnes of waste a year and 65% of it is not handled properly. One of the few things that works at street level is the *bank sampah*: a neighbourhood waste bank where residents bring sorted recyclables, an operator weighs them, and the value goes into the resident's savings. There are about 25,000 of them, with 890,000 active members, and the government wants 83,000 more by 2029.
+Indonesia produces 24.8 million tonnes of waste a year and 65% of it is not handled properly. One of the few things that works at street level is the *bank sampah*: a neighbourhood waste bank where residents bring sorted recyclables, an operator weighs them, and the value goes into the resident's savings. There are about 25,000 of them, with 890,000 active members, and the government wants 83,000 more by 2029. Many go quiet: of Jakarta's 2,287 units, only 1,435 are active.
 
 Reading field reports from units in Semarang and Bengkulu, the same two problems kept coming up. The books are kept by hand in an exercise book, because there is no computer and no internet, and most members have no passbook, so they have to take the totals on trust. And most households still don't sort: one Bandung survey found only 30.2% do. A unit that can't show members where their money went, and can't tell them what went wrong with a deposit, struggles to keep them.
 
 ## What it does
 
-Pilah replaces the exercise book with a phone.
+Pilah replaces the exercise book with a phone. The number it is built to move is the share of each deposit that has to be turned away because it wasn't sorted: every receipt shows it to the member, and every monthly report shows it for the whole unit.
 
 - **Deposit.** The operator picks the member, types the weight per category and anything that was turned away and why. Pilah prices it from the unit's own price list.
 - **Receipt.** The member gets a numbered receipt with a QR code and a WhatsApp link. Anyone can open it, offline, and see whether it is genuine. On the unit's phone it also says whether the book still matches it.
