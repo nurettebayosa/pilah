@@ -6,6 +6,7 @@ import { lineValue, type DepositLine, type Entry, type RejectLine } from '../led
 import { append } from '../ledger/store'
 import { gramsToInput, kg, parseKg, percent, rupiah } from '../ui/format'
 import { Nota, notaText, useReceiptLink } from '../ui/Nota'
+import { nudgeFor } from '../ledger/nudge'
 import { Button, Chip, Sheet } from '../ui/ui'
 
 const GROUPS = [...new Set(SELLABLE.map((c) => c.group))]
@@ -13,7 +14,7 @@ const GROUPS = [...new Set(SELLABLE.map((c) => c.group))]
 type Draft = Record<string, string> // category -> typed kg
 
 export function Setor() {
-  const { state, prices, unitName } = useApp()
+  const { state, prices, unitName, entries } = useApp()
   const [memberId, setMemberId] = useState<string | null>(null)
   const [prefill, setPrefill] = useState(readPrefill)
   const [draft, setDraft] = useState<Draft>(prefill)
@@ -140,7 +141,7 @@ export function Setor() {
             <Nota entry={saved as never} memberName={member.name} unitName={unitName} balanceAfter={balanceAfter} tearing={tearing} />
             <div className="nota-actions">
               <Button variant="secondary" icon={<MessageCircle size={20} aria-hidden />}
-                onClick={() => open(`https://wa.me/?text=${encodeURIComponent(notaText(saved as never, member.name, unitName, balanceAfter, link?.url))}`, '_blank', 'noopener')}>
+                onClick={() => open(`https://wa.me/?text=${encodeURIComponent(notaText(saved as never, member.name, unitName, balanceAfter, link?.url, entries ? nudgeFor(entries, saved) : null))}`, '_blank', 'noopener')}>
                 {t('Kirim ke WhatsApp', 'Send to WhatsApp')}</Button>
               <Button variant="primary" onClick={finish}>{t('Setoran berikutnya', 'Next deposit')}</Button>
             </div>

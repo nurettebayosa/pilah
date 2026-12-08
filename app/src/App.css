@@ -363,6 +363,10 @@ select.input { appearance: none; padding-right: 40px; cursor: pointer;
 .nota-lines tfoot th, .nota-lines tfoot td { border-top: 1.5px solid var(--ink); padding-top: var(--s2); font-weight: 800; }
 .nota-total { font-size: var(--t-lg); }
 .nota-note { font-size: var(--t-sm); color: var(--numerator); }
+.nota-nudge { display: grid; gap: var(--s1); padding: var(--s3); border-radius: 6px; border-left: 3px solid var(--rule); background: var(--paper); font-size: var(--t-sm); }
+.nota-nudge.is-better { border-left-color: var(--ok); }
+.nota-nudge.is-worse { border-left-color: var(--warn); }
+.nota-tip { color: var(--ink-2); }
 .nota-balance { display: flex; justify-content: space-between; align-items: baseline; padding: var(--s3); background: var(--carbon-tint); border-radius: 6px; color: var(--carbon-deep); }
 .nota-balance strong { font-size: var(--t-lg); }
 /* A signed receipt holds ~95 modules; it needs about 3px a module on a screen to scan, so it gets the full width. */

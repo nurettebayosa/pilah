@@ -21,6 +21,18 @@ export const REASONS: [string, string][] = [
   ['Tisu / popok', 'Tissue / nappies'], ['Baterai / lampu', 'Batteries / lamps'], ['Lainnya', 'Other'],
 ]
 export const reasonLabel = (r: string) => t(r, REASONS.find(([id]) => id === r)?.[1] ?? r)
+/** One practical tip per reject reason, printed on the member's receipt. */
+const REASON_TIPS: Record<string, [string, string]> = {
+  'Sachet / kemasan berlapis': ['Bungkus mi, kopi sachet dan kemasan snack tidak laku. Kumpulkan terpisah sebagai residu di rumah.', 'Noodle wrappers, coffee sachets and snack packs have no buyer. Keep them apart as residue at home.'],
+  'Kresek berminyak': ['Kresek bekas makanan dibilas dan dikeringkan dulu. Yang masih berminyak masuk residu.', 'Rinse and dry plastic bags that held food. Greasy ones go to residue.'],
+  'Styrofoam': ['Styrofoam tidak dibeli pengepul. Kurangi pemakaiannya, jangan dicampur ke plastik.', 'Collectors do not buy styrofoam. Use less of it and keep it out of the plastics.'],
+  'Tisu / popok': ['Tisu dan popok bekas langsung ke tempat sampah biasa, jangan ikut disetor.', 'Used tissue and nappies go straight to the ordinary bin, not to the deposit.'],
+  'Baterai / lampu': ['Baterai dan lampu dibawa terpisah ke dropbox B3, jangan dicampur.', 'Take batteries and lamps separately to the hazardous-waste drop box.'],
+}
+export const reasonTip = (r: string | null) => {
+  const tip = r ? REASON_TIPS[r] : undefined
+  return tip ? t(tip[0], tip[1]) : null
+}
 export const groupLabel = (g: string) => t(g, GROUPS[g] ?? g)
 
 interface Ctx {

@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { Entry } from '../ledger/ledger'
 import { lineValue } from '../ledger/ledger'
-import { categoryLabel, reasonLabel, useApp } from '../app/context'
+import { categoryLabel, reasonLabel, reasonTip, useApp } from '../app/context'
+import { nudgeFor, type Nudge } from '../ledger/nudge'
 import { encodeReceipt, receiptUrl } from '../ledger/receipt'
 import { fingerprint } from '../ledger/sign'
 import { deviceKeys } from '../ledger/store'
 import { Qr } from './Qr'
 import { t } from '../i18n'
-import { dateTime, kg, rupiah, serial } from './format'
+import { dateTime, kg, percent, rupiah, serial } from './format'
 
 type DepositEntry = Entry & { payload: Extract<Entry['payload'], { type: 'deposit' }> }
 
@@ -37,6 +38,9 @@ export function Nota({ entry, memberName, unitName, balanceAfter, tearing, pub, 
   stub?: string
 }) {
   const link = useReceiptLink(verifiable ? entry : null, memberName, unitName, pub)
+  const { entries } = useApp()
+  // The trend needs the member's history, which only the unit's phone has; the public check page shows the receipt alone.
+  const nudge = useMemo(() => (verifiable && entries ? nudgeFor(entries, entry) : null), [verifiable, entries, entry])
   const p = entry.payload
   const total = p.lines.reduce((s, l) => s + lineValue(l), 0)
   const grams = p.lines.reduce((s, l) => s + l.grams, 0)
@@ -74,7 +78,7 @@ export function Nota({ entry, memberName, unitName, balanceAfter, tearing, pub, 
             <tr><th scope="row">{t('Total diterima', 'Total accepted')}</th><td className="r">{kg(grams)}</td><td className="col-rate" /><td className="r nota-total">{rupiah(total)}</td></tr>
           </tfoot>
         </table>
-        {rejected > 0 && <p className="nota-note">{t(`Ditolak ${kg(rejected)}. Pilah dari rumah supaya semua bisa dihargai.`, `${kg(rejected)} rejected. Sort at home so all of it can be paid for.`)}</p>}
+        {nudge ? <NudgeNote n={nudge} /> : rejected > 0 && <p className="nota-note">{t(`Ditolak ${kg(rejected)}. Pilah dari rumah supaya semua bisa dihargai.`, `${kg(rejected)} rejected. Sort at home so all of it can be paid for.`)}</p>}
         {balanceAfter !== undefined && <p className="nota-balance"><span>{t('Saldo sekarang', 'Balance now')}</span><strong className="money">{rupiah(balanceAfter)}</strong></p>}
         {link && (
           <div className="nota-verify">
@@ -95,8 +99,33 @@ export function Nota({ entry, memberName, unitName, balanceAfter, tearing, pub, 
   )
 }
 
+/** One sentence on how this deposit's sorting compares with the member's own last deposits. */
+export function nudgeLine(n: Nudge) {
+  const now = percent(n.now), before = n.before === null ? '' : percent(n.before)
+  const k = n.count
+  switch (n.trend) {
+    case 'first': return n.now === 0 ? t('Setoran pertama, semua terpilah. Mantap.', 'First deposit, all of it sorted. Well done.') : t(`Setoran pertama: ${now} ditolak.`, `First deposit: ${now} rejected.`)
+    case 'better': return n.now === 0
+      ? t(`Tidak ada yang ditolak. Di ${k} setoran sebelumnya ${before}. Pemilahan di rumah makin rapi.`, `Nothing rejected. Your last ${k} deposits averaged ${before}. Sorting at home is paying off.`)
+      : t(`Ditolak ${now}, turun dari ${before} di ${k} setoran sebelumnya. Makin rapi.`, `${now} rejected, down from ${before} over your last ${k} deposits. Getting better.`)
+    case 'worse': return t(`Ditolak ${now}, naik dari ${before} di ${k} setoran sebelumnya.`, `${now} rejected, up from ${before} over your last ${k} deposits.`)
+    default: return n.now === 0 ? t('Semua terpilah, tidak ada yang ditolak.', 'All sorted, nothing rejected.') : t(`Ditolak ${now}, sama seperti ${k} setoran sebelumnya.`, `${now} rejected, about the same as your last ${k} deposits.`)
+  }
+}
+
+function NudgeNote({ n }: { n: Nudge }) {
+  const tip = n.now > 0 || (n.before ?? 0) > 0 ? reasonTip(n.topReason) : null
+  return (
+    <div className={`nota-nudge is-${n.trend}`}>
+      <p>{nudgeLine(n)}</p>
+      {tip && <p className="nota-tip"><strong>{t('Tips', 'Tip')}:</strong> {tip}</p>}
+    </div>
+  )
+}
+
 /** Plain-text receipt for WhatsApp. */
-export function notaText(entry: DepositEntry, memberName: string, unitName: string, balanceAfter?: number, verifyUrl?: string) {
+export function notaText(entry: DepositEntry, memberName: string, unitName: string, balanceAfter?: number, verifyUrl?: string, nudge?: Nudge | null) {
+  const tip = nudge && (nudge.now > 0 || (nudge.before ?? 0) > 0) ? reasonTip(nudge.topReason) : null
   const p = entry.payload
   const lines = p.lines.map((l) => `• ${categoryLabel(l.category)} ${kg(l.grams)} = ${rupiah(lineValue(l))}`)
   const rej = p.rejected.map((r) => `• ${t('Ditolak', 'Rejected')} (${r.reason ? reasonLabel(r.reason) : categoryLabel(r.category)}) ${kg(r.grams)}`)
@@ -105,6 +134,7 @@ export function notaText(entry: DepositEntry, memberName: string, unitName: stri
     `*${unitName}*`, `${t('Nota setoran', 'Deposit receipt')} No. ${serial(entry.seq)}`, `${memberName} · ${dateTime(entry.ts)}`, '',
     ...lines, ...rej, '', `Total: *${rupiah(total)}*`,
     ...(balanceAfter !== undefined ? [`${t('Saldo', 'Balance')}: ${rupiah(balanceAfter)}`] : []),
+    ...(nudge ? ['', nudgeLine(nudge), ...(tip ? [`${t('Tips', 'Tip')}: ${tip}`] : [])] : []),
     `${t('Sidik', 'Hash')}: ${entry.hash.slice(0, 8)}`,
     ...(verifyUrl ? ['', `${t('Cek keaslian nota', 'Check this receipt')}: ${verifyUrl}`] : []),
   ].join('\n')
