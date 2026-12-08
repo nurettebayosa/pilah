@@ -190,6 +190,8 @@ select.input { appearance: none; padding-right: 40px; cursor: pointer;
 .notice { padding: var(--s3) var(--s4); border-radius: var(--radius-sm); background: var(--carbon-tint); color: var(--carbon-deep); font-size: var(--t-sm); }
 .notice-ok { background: var(--ok-tint); color: var(--ok); }
 .notice-danger { background: var(--numerator-tint); color: var(--numerator); }
+.notice-action { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); }
+.notice-action p { flex: 1 1 22rem; margin: 0; }
 
 .empty { padding: var(--s8) var(--s4); text-align: center; display: grid; gap: var(--s2); justify-items: center; color: var(--ink-2); border: 1.5px dashed var(--rule); border-radius: var(--radius); }
 .empty h3 { color: var(--ink); font-size: var(--t-lg); }

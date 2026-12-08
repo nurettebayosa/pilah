@@ -5,7 +5,8 @@ import { t } from '../i18n'
 import { LangSwitch } from '../ui/LangSwitch'
 import { hasPin, setPin, usePin } from '../ui/PinGate'
 import { demoEntries, DEMO_UNIT } from '../demo/seed'
-import { append, exportLog, resetUnit } from '../ledger/store'
+import { append, resetUnit } from '../ledger/store'
+import { saveBackup } from '../ledger/backup'
 import { Button, Field, Sheet } from '../ui/ui'
 import taxonomy from '../taxonomy.json'
 
@@ -46,12 +47,7 @@ export default function Unit() {
     setBusy(false); setDanger(null); setConfirm('')
     location.hash = danger === 'demo' ? '#/setor' : '#/unit'
   }
-  const backup = async () => {
-    const f = await exportLog()
-    const url = URL.createObjectURL(new Blob([JSON.stringify(f)], { type: 'application/json' }))
-    Object.assign(document.createElement('a'), { href: url, download: `pilah-${t('cadangan', 'backup')}-${f.exported_at.slice(0, 10)}.json` }).click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
+  const backup = () => saveBackup(unitName)
 
   return (
     <div className="screen unit">

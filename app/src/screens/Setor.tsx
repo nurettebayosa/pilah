@@ -8,6 +8,7 @@ import { gramsToInput, kg, parseKg, percent, rupiah } from '../ui/format'
 import { Nota, notaText, useReceiptLink } from '../ui/Nota'
 import { nudgeFor } from '../ledger/nudge'
 import { Button, Chip, Sheet } from '../ui/ui'
+import { BackupReminder } from '../ui/BackupReminder'
 
 const GROUPS = [...new Set(SELLABLE.map((c) => c.group))]
 
@@ -70,6 +71,8 @@ export function Setor() {
         <h1>{t('Setoran baru', 'New deposit')}</h1>
         <p className="screen-sub">{t('Timbang per jenis, ketik beratnya, lalu simpan. Nota bernomor langsung jadi.', 'Weigh each type, type in the weight, then save. A numbered receipt is ready at once.')}</p>
       </header>
+
+      <BackupReminder />
 
       <section className="block" aria-labelledby="h-nasabah">
         <h2 id="h-nasabah" className="block-title">{t('Nasabah', 'Member')}</h2>

@@ -2,7 +2,8 @@ import { Download, FlaskConical, Printer, RotateCcw, ShieldAlert, ShieldCheck, U
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CATEGORIES, categoryLabel, SELLABLE, useApp } from '../app/context'
 import type { Entry } from '../ledger/ledger'
-import { db, deviceKeys, exportLog, importLog, type ExportFile } from '../ledger/store'
+import { db, deviceKeys, importLog, type ExportFile } from '../ledger/store'
+import { saveBackup } from '../ledger/backup'
 import { fingerprint } from '../ledger/sign'
 import { monthly, semester, toCSV, type MonthRow } from '../report/report'
 import { dateLong, dateTime, kg, monthName, percent, rupiah } from '../ui/format'
@@ -246,8 +247,7 @@ function Book() {
   }, [entries])
 
   const doExport = async () => {
-    const f = await exportLog()
-    download(`pilah-${slug(unitName)}-${f.exported_at.slice(0, 10)}.json`, JSON.stringify(f), 'application/json')
+    const f = await saveBackup(unitName)
     setMsg({ tone: 'ok', text: t(`${f.entries.length} catatan disimpan ke file. Simpan di Google Drive atau kirim ke HP pengurus lain.`, `${f.entries.length} records saved to a file. Keep it in Google Drive or send it to another committee member's phone.`) })
   }
   const doImport = async (fl: File) => {

@@ -46,7 +46,7 @@ A receipt carries the entry, its signature and the public key, packed and compre
 | The unit changes a deposit a member already has a receipt for | Yes: the member's receipt still verifies, and checking it on the unit's phone shows "differs" |
 | Someone with the phone rebuilds the whole book under a new key | Not by the ledger alone. It shows up in two places: members' old receipts carry the old key's fingerprint, and the printed report lists each phone's key fingerprint, so the district's copy from last time will not match |
 | An operator writes down the wrong weight at the scale | No. Pilah records what it is told. The receipt at least lets the member see the weight the same day. |
-| A lost phone with no backup | The data is gone. A backup file can be saved at any time and merged into any committee phone. |
+| A lost phone with no backup | The data is gone. Once a record has gone a week without a backup, the deposit screen asks for one; the file merges into any committee phone. |
 
 An optional operator PIN (PBKDF2-SHA256, 210,000 iterations, salted) guards payouts, corrections, prices, merges and deleting the book. It stops a member or a passer-by from using an unlocked phone. It does not stop someone who copies the storage; that is what the signatures are for.
 
