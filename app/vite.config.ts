@@ -2,8 +2,14 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// Cross-origin isolation lets onnxruntime-web run the detector on several CPU cores (SharedArrayBuffer).
+// Everything the app loads is same-origin, so require-corp costs nothing. vercel.json sets the same headers.
+const isolation = { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' }
+
 // https://vite.dev/config/
 export default defineConfig({
+  server: { headers: isolation },
+  preview: { headers: isolation },
   plugins: [
     react(),
     // Offline-first: the app shell is precached on first visit, so a unit keeps recording with no signal.
