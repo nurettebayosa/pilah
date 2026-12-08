@@ -182,7 +182,8 @@ function Detail({ id }: { id: string }) {
             const Row = dep ? 'button' : 'div'
             return (
               <li key={r.e.id}>
-                <Row className="book-row" {...(dep ? { type: 'button' as const, onClick: () => setSheet(r.e), 'aria-label': `${t('Lihat nota', 'View receipt')} ${serial(r.e.seq)}` } : {})}>
+                <Row className="book-row" {...(dep ? { type: 'button' as const, onClick: () => setSheet(r.e) } : {})}>
+                  {dep && <span className="visually-hidden">{t('Lihat nota', 'View receipt')} </span>}
                   <span className="book-when"><span className="mono serial">{serial(r.e.seq)}</span><span>{dateTime(r.e.ts)}</span></span>
                   <span className="book-what">{r.label}</span>
                   <span className={`book-amount money ${r.debit ? 'is-out' : 'is-in'}`}>{r.debit ? `−${rupiah(r.debit)}` : `+${rupiah(r.credit)}`}</span>

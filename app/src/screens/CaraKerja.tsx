@@ -145,7 +145,7 @@ function ModelCardView({ card }: { card: ModelCard }) {
         <div><dt>{t('Ukuran model', 'Model size')}</dt><dd className="num">{num(card.size_mb, 1)} MB</dd></div>
         {card.latency_ms?.map((l) => <div key={l.device}><dt>{t('Waktu per gambar', 'Time per frame')}, {l.device}</dt><dd className="num">{num(l.ms)} ms</dd></div>)}
       </dl>
-      <div className="table-wrap">
+      <div className="table-wrap" tabIndex={0} role="region" aria-label={t('Tabel, bisa digeser', 'Table, scrolls sideways')}>
         <table className="data">
           <thead><tr><th scope="col">{t('Jenis', 'Class')}</th><th scope="col" className="r">AP@50</th><th scope="col" className="r">{t('Contoh uji', 'Test boxes')}</th></tr></thead>
           <tbody>{pc.map((c) => <tr key={c.key}><th scope="row">{t(c.label_id, c.label_en)}</th><td className="r">{num(c.ap50 * 100, 1)}%</td><td className="r">{num(c.instances)}</td></tr>)}</tbody>

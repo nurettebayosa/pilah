@@ -103,7 +103,7 @@ function Monthly() {
           <Button variant="secondary" icon={<Download size={20} aria-hidden />}
             onClick={() => download(`pilah-${slug(unitName)}-${t('bulanan', 'monthly')}.csv`, '﻿' + toCSV(rows, SELLABLE.map((c) => c.key)), 'text/csv;charset=utf-8')}>{t('Unduh CSV', 'Download CSV')}</Button>
         </div>
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="region" aria-label={t('Tabel, bisa digeser', 'Table, scrolls sideways')}>
           <table className="data">
             <thead><tr>
               <th scope="col">{t('Bulan', 'Month')}</th><th scope="col" className="r">{t('Setoran', 'Deposits')}</th><th scope="col" className="r">{t('Nasabah', 'Members')}</th>
@@ -358,7 +358,7 @@ function Book() {
 
       <section className="block">
         <h2 className="block-title">{t('HP yang mencatat', 'Recording phones')}</h2>
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="region" aria-label={t('Tabel, bisa digeser', 'Table, scrolls sideways')}>
           <table className="data">
             <thead><tr><th scope="col">{t('HP', 'Phone')}</th><th scope="col" className="r">{t('Catatan', 'Records')}</th><th scope="col">{t('Sejak', 'Since')}</th><th scope="col">{t('Terakhir', 'Latest')}</th><th scope="col">{t('Sidik ujung', 'Chain tip')}</th><th scope="col">{t('Kunci', 'Key')}</th></tr></thead>
             <tbody>{devices.map(([d, v]) => (
