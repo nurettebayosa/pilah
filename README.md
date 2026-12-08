@@ -2,6 +2,10 @@
 
 **A passbook for Indonesia's bank sampah that works on one cheap phone, offline, and gives every member a receipt they can check.**
 
+![Four phone screens from the demo: a deposit receipt with a rejected line, a sorting tip and a QR code; Scan marking two cans on the phone in 389 ms; the ledger after the tamper lab rewrote 105 records, flagged red with the phone's signature not matching; the monthly report with a 3.4% rejected share](docs/screens.webp)
+
+<sub>Receipt · Scan, on the phone · The tamper lab caught by the signatures · Monthly report. Real screens from the demo unit.</sub>
+
 A bank sampah (waste bank) is a neighbourhood unit where residents deposit sorted recyclables, the operator weighs them, and the value goes into the member's savings. There are about 25,000 of them, with 890,000 active members, and the government wants 83,000 more by 2029. Most keep their books by hand in an exercise book. Many members have no passbook. Most households still do not sort. Sources for all of this are in [research/IMPACT.md](research/IMPACT.md).
 
 Pilah replaces the exercise book with:
@@ -70,6 +74,18 @@ An optional operator PIN (PBKDF2-SHA256, 210,000 iterations, salted) guards payo
 - Accessibility: axe-core reports no violations on any screen, at phone and desktop sizes.
 - Lighthouse on the live site, mobile profile (throttled 4G, slowed CPU): Performance 96, Accessibility 100, Best Practices 100, SEO 100; first paint 1.7 s, layout shift 0.03.
 - Performance: verifying 10,000 entries takes about 1.7 s cold and 0.7 s warm on a laptop CPU (`PERF=1 npx vitest run perf`).
+
+## Putting it in a real unit
+
+What a waste bank needs to start, and what it costs:
+
+- **A phone it already has.** Any Android phone with Chrome; no install from a store. The operator opens the link once with signal, taps "Add to home screen", types the unit's name and its buying prices, and sets a PIN. From then on it works without internet.
+- **No server to run, no monthly bill.** Pilah is static files. The book lives on the phone; nothing is uploaded. Hosting it costs nothing on a free static host, and a unit, a district office or an NGO can host its own copy from this repository. The one server part, "Ask Pilah", is optional: without a key it simply says it is off, and with one it is limited to 6 photos a minute per address.
+- **Data the unit owns.** Backups are ordinary files the unit saves and can send to itself or to another committee member on WhatsApp. Pilah reminds the operator when a week has passed without one. Merging a backup into another phone never counts anything twice.
+- **Mobile data only for the camera.** The app itself is about 0.6 MB. The camera's runtime and model (about 10 MB) download only if someone opens Scan, once.
+- **Fits the reporting units already owe.** The six-month report follows Permen LHK 14/2021, Pasal 15, so the paperwork the district asks for comes out of the same book.
+
+A pilot would take one or two units for three months and track one number: each member's rejected share, month on month. The limits are listed honestly in [What this catches, and what it does not](#what-this-catches-and-what-it-does-not) and on the app's "How Pilah works" page.
 
 ## The detector
 
