@@ -88,6 +88,7 @@ except Exception as e:  # latency is a nice-to-have; the card is still written
 
 card = {
     'model': f'YOLO11n, {imgsz}×{imgsz}',
+    'imgsz': imgsz,
     'classes': len(classes),
     'train_images': stats['splits']['train']['images'],
     'test_images': stats['splits']['test']['images'],

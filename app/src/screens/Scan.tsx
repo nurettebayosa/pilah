@@ -40,7 +40,10 @@ export default function Scan() {
   }, [])
   useEffect(() => {
     if (model !== 'loading') return
-    loadDetector(MODEL_URL, CLASSES.length).then((d) => { detector.current = d; setBackend(d.backend); setModel('ready') }).catch(() => setModel('error'))
+    // The model card says which input size the model was exported at; older builds without one used 640.
+    fetch(MODEL_URL.replace(/\.onnx$/, '.json')).then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
+      .then((card: { imgsz?: number }) => loadDetector(MODEL_URL, CLASSES.length, card.imgsz ?? 640))
+      .then((d) => { detector.current = d; setBackend(d.backend); setModel('ready') }).catch(() => setModel('error'))
   }, [model])
 
   const stop = useCallback(() => {
