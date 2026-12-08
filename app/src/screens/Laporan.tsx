@@ -93,7 +93,7 @@ function Monthly() {
           <div><dt>{t('Ditolak', 'Rejected')}</dt><dd className="num">{percent(last.contamination)}
             {rows.length > 1 && <span className={`figs-note ${delta <= 0 ? 'is-ok' : 'is-warn'}`}>{t(`${delta <= 0 ? 'turun' : 'naik'} ${percent(Math.abs(delta)).replace('%', '')} poin sejak ${monthName(first.month)}`, `${delta <= 0 ? 'down' : 'up'} ${percent(Math.abs(delta)).replace('%', '')} points since ${monthName(first.month)}`)}</span>}</dd></div>
           <div><dt>{t('Dibayar ke nasabah', 'Paid to members')}</dt><dd className="num">{rupiah(last.paid_in)}</dd></div>
-          <div><dt>{t('Nasabah yang setor', 'Members who deposited')}</dt><dd className="num">{last.active_members} {t('orang', 'people')} · {last.deposits} {t('setoran', 'deposits')}</dd></div>
+          <div><dt>{t('Nasabah yang setor', 'Members who deposited')}</dt><dd className="num">{last.active_members} {t('orang', last.active_members === 1 ? 'person' : 'people')}<span className="figs-note figs-note-plain">{last.deposits} {t('setoran', last.deposits === 1 ? 'deposit' : 'deposits')}</span></dd></div>
         </dl>
       </section>
 
@@ -349,9 +349,9 @@ function Book() {
                   : t('1 catatan diubah. Yang menangkapnya: sidik SHA-256.', '1 record was changed. What catches it: the SHA-256 hash.')}</p>
                 <Button variant="secondary" icon={<RotateCcw size={20} aria-hidden />} onClick={restore}>{t('Kembalikan catatan asli', 'Restore the original records')}</Button>
               </>
-            : <div className="row-actions">
-                <Button variant="danger" icon={<FlaskConical size={20} aria-hidden />} onClick={() => tamper('edit')}>{t('1. Ubah satu nota', '1. Change one receipt')}</Button>
-                <Button variant="danger" icon={<FlaskConical size={20} aria-hidden />} onClick={() => tamper('rehash')}>{t('2. Ubah + hitung ulang sidik', '2. Change + recompute hashes')}</Button>
+            : <div className="lab-actions">
+                <Button variant="danger" block icon={<FlaskConical size={20} aria-hidden />} onClick={() => tamper('edit')}>{t('1. Ubah satu nota', '1. Change one receipt')}</Button>
+                <Button variant="danger" block icon={<FlaskConical size={20} aria-hidden />} onClick={() => tamper('rehash')}>{t('2. Ubah + hitung ulang sidik', '2. Change, then rehash all')}</Button>
               </div>}
         </section>
       )}

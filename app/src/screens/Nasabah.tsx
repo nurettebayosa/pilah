@@ -84,7 +84,7 @@ function List() {
                 <span className="member-row-main">
                   <span className="member-name">{m.name}</span>
                   <span className="member-meta">
-                    {m.rt_rw ? `RT/RW ${m.rt_rw} · ` : ''}{m.deposits} {t('setoran', 'deposits')}
+                    {m.rt_rw ? `RT/RW ${m.rt_rw} · ` : ''}{m.deposits} {t('setoran', m.deposits === 1 ? 'deposit' : 'deposits')}
                     {last.get(m.member_id) ? ` · ${t('terakhir', 'last')} ${dateTime(last.get(m.member_id)!)}` : ''}
                   </span>
                 </span>
@@ -151,7 +151,7 @@ function Detail({ id }: { id: string }) {
       <header className="passbook">
         <div>
           <h1>{m.name}</h1>
-          <p className="member-meta">{t('Buku tabungan', 'Passbook')} · {m.rt_rw ? `RT/RW ${m.rt_rw} · ` : ''}{m.deposits} {t('setoran', 'deposits')} · {t('diterima', 'accepted')} {kg(m.deposited_grams)}</p>
+          <p className="member-meta">{t('Buku tabungan', 'Passbook')} · {m.rt_rw ? `RT/RW ${m.rt_rw} · ` : ''}{m.deposits} {t('setoran', m.deposits === 1 ? 'deposit' : 'deposits')} · {t('diterima', 'accepted')} {kg(m.deposited_grams)}</p>
         </div>
         <div className="passbook-balance">
           <span>{t('Saldo', 'Balance')}</span>
