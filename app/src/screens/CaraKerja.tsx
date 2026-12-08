@@ -15,6 +15,8 @@ interface ModelCard {
   map50: number
   map50_95: number
   size_mb: number
+  /** Set when the shipped file is quantized: the float model's test mAP@50, for comparison. */
+  map50_fp32?: number | null
   per_class: { key: string; label_en: string; label_id: string; ap50: number; instances: number }[]
   latency_ms?: { device: string; ms: number }[]
   confusions?: { key: string; label_en: string; label_id: string; found: number; missed: number; mistaken_for: { label_en: string; label_id: string; share: number } | null }[]
@@ -141,7 +143,7 @@ function ModelCardView({ card }: { card: ModelCard }) {
       <p className="block-help">{t(`${card.model}, ${card.classes} jenis sampah, dilatih dengan ${num(card.train_images)} foto TACO dan diuji dengan ${num(card.test_images)} foto yang tidak pernah dilihatnya.`,
         `${card.model}, ${card.classes} waste classes, trained on ${num(card.train_images)} TACO photos and tested on ${num(card.test_images)} it never saw.`)}</p>
       <dl className="figs">
-        <div><dt>mAP@50</dt><dd className="num">{num(card.map50 * 100, 1)}%</dd></div>
+        <div><dt>mAP@50</dt><dd className="num">{num(card.map50 * 100, 1)}%{card.map50_fp32 != null && <span className="figs-note figs-note-plain">{t(`versi float ${num(card.map50_fp32 * 100, 1)}%`, `float version ${num(card.map50_fp32 * 100, 1)}%`)}</span>}</dd></div>
         <div><dt>mAP@50–95</dt><dd className="num">{num(card.map50_95 * 100, 1)}%</dd></div>
         <div><dt>{t('Ukuran model', 'Model size')}</dt><dd className="num">{num(card.size_mb, 1)} MB</dd></div>
         {card.latency_ms?.map((l) => <div key={l.device}><dt>{t('Waktu per gambar', 'Time per frame')}, {l.device}</dt><dd className="num">{num(l.ms)} ms</dd></div>)}
