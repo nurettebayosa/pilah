@@ -1,7 +1,7 @@
 import { Download, FlaskConical, Printer, RotateCcw, ShieldAlert, ShieldCheck, Upload } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CATEGORIES, categoryLabel, SELLABLE, useApp } from '../app/context'
-import type { Entry } from '../ledger/ledger'
+import { hashEntry, type ChainProblem, type Entry } from '../ledger/ledger'
 import { db, deviceKeys, importLog, type ExportFile } from '../ledger/store'
 import { saveBackup } from '../ledger/backup'
 import { fingerprint } from '../ledger/sign'
@@ -40,6 +40,19 @@ const problemText = (p: string) =>
   : p === 'entry is not signed' ? t('catatan tanpa tanda tangan', 'record is not signed')
   : p === 'chain does not start with a signing key' ? t('buku HP ini tidak diawali kunci tanda tangan', 'this phone’s chain does not start with a signing key')
   : t('ada catatan hilang atau ganda', 'a record is missing or duplicated')
+
+const no = (seq: number) => String(seq).padStart(6, '0')
+/** Consecutive records on one phone with the same problem, as one line: a rewrite from No. 77 onwards reads as one finding, not 105. */
+function problemRuns(problems: ChainProblem[]) {
+  const runs: { device_id: string; problem: string; from: number; to: number }[] = []
+  const sorted = [...problems].sort((a, b) => a.device_id.localeCompare(b.device_id) || a.seq - b.seq)
+  for (const p of sorted) {
+    const last = runs.find((r) => r.device_id === p.device_id && r.problem === p.problem && r.to === p.seq - 1)
+    if (last) last.to = p.seq
+    else runs.push({ device_id: p.device_id, problem: p.problem, from: p.seq, to: p.seq })
+  }
+  return runs.sort((a, b) => a.device_id.localeCompare(b.device_id) || a.from - b.from)
+}
 
 /** Short fingerprints of every phone key registered in the ledger, for people to compare by eye. */
 function useFingerprints(entries: Entry[] | undefined) {
@@ -230,9 +243,11 @@ function Semester() {
 function Book() {
   const { entries, problems, unitName, isDemo } = useApp()
   const [msg, setMsg] = useState<{ tone: 'ok' | 'danger'; text: string } | null>(null)
-  const [tampered, setTampered] = useState<Entry | null>(() => {
-    try { return JSON.parse(sessionStorage.getItem('pilah:tamper') ?? 'null') } catch { return null }
+  // The original records a lab attack replaced, kept for this tab only so "restore" can put them back.
+  const [tampered, setTampered] = useState<Entry[] | null>(() => {
+    try { const v = JSON.parse(sessionStorage.getItem('pilah:tamper') ?? 'null'); return v ? [v].flat() : null } catch { return null }
   })
+  const [attack, setAttack] = useState<'edit' | 'rehash' | null>(() => (sessionStorage.getItem('pilah:attack') as 'edit' | 'rehash' | null))
   const file = useRef<HTMLInputElement>(null)
   const fps = useFingerprints(entries)
   const askPin = usePin()
@@ -259,18 +274,37 @@ function Book() {
     } catch (e) { setMsg({ tone: 'danger', text: (e as Error).message }) }
   }
 
-  // Demo only: change one stored deposit behind the app's back, to show the chain catching it.
-  const tamper = async () => {
+  /**
+   * Demo only: change one stored deposit behind the app's back, to show what catches it.
+   * 'edit' only changes the weight, so the hash gives it away. 'rehash' also recomputes the hash and link of
+   * that record and every later one on the same phone, the way someone editing a backup file on a computer
+   * would, so the chain looks whole and only the signatures (made with a key that never left the phone) object.
+   */
+  const tamper = async (kind: 'edit' | 'rehash') => {
     const deposits = (entries ?? []).filter((e) => e.payload.type === 'deposit' && e.payload.lines.length)
     const target = deposits[Math.floor(deposits.length / 3)]
     if (!target || target.payload.type !== 'deposit') return
-    sessionStorage.setItem('pilah:tamper', JSON.stringify(target)); setTampered(target)
     const lines = target.payload.lines.map((l, i) => (i === 0 ? { ...l, grams: l.grams + 5000 } : l))
-    await db.entries.put({ ...target, payload: { ...target.payload, lines } })
+    const changed: Entry = { ...target, payload: { ...target.payload, lines } }
+    let originals = [target], replaced = [changed]
+    if (kind === 'rehash') {
+      originals = (entries ?? []).filter((e) => e.device_id === target.device_id && e.seq >= target.seq).sort((a, b) => a.seq - b.seq)
+      replaced = []
+      let prev = target.prev_hash
+      for (const e of originals) {
+        const next = { ...(e.id === target.id ? changed : e), prev_hash: prev }
+        next.hash = await hashEntry(next)
+        replaced.push(next); prev = next.hash
+      }
+    }
+    sessionStorage.setItem('pilah:tamper', JSON.stringify(originals)); sessionStorage.setItem('pilah:attack', kind)
+    setTampered(originals); setAttack(kind)
+    await db.entries.bulkPut(replaced)
   }
   const restore = async () => {
     if (!tampered) return
-    await db.entries.put(tampered); sessionStorage.removeItem('pilah:tamper'); setTampered(null)
+    await db.entries.bulkPut(tampered)
+    sessionStorage.removeItem('pilah:tamper'); sessionStorage.removeItem('pilah:attack'); setTampered(null); setAttack(null)
   }
 
   const ok = problems !== undefined && problems.length === 0
@@ -279,17 +313,20 @@ function Book() {
       <section className={`verdict ${problems === undefined ? '' : ok ? 'verdict-ok' : 'verdict-bad'}`} aria-live="polite">
         {ok ? <ShieldCheck size={32} aria-hidden /> : <ShieldAlert size={32} aria-hidden />}
         <div>
-          <h2>{problems === undefined ? t('Memeriksa…', 'Checking…') : ok ? t('Buku utuh', 'Ledger intact') : t(`${problems.length} catatan tidak cocok`, `${problems.length} records do not match`)}</h2>
+          <h2>{problems === undefined ? t('Memeriksa…', 'Checking…') : ok ? t('Buku utuh', 'Ledger intact') : t(`${problems.length} catatan tidak cocok`, `${problems.length} ${problems.length === 1 ? 'record does' : 'records do'} not match`)}</h2>
           <p>{ok
             ? t(`${entries?.length ?? 0} catatan dari ${devices.length} HP diperiksa ulang barusan. Tidak ada yang diubah, dihapus, atau disisipkan.`, `${entries?.length ?? 0} records from ${devices.length} ${devices.length === 1 ? 'phone' : 'phones'} were just re-checked. Nothing was changed, deleted or inserted.`)
-            : t('Ada catatan yang isinya tidak lagi cocok dengan sidiknya. Artinya data diubah di luar aplikasi. Catatan lain tetap aman.', 'Some records no longer match their hash, which means the data was changed outside the app. The other records are still safe.')}</p>
+            : t('Ada catatan yang tidak lolos pemeriksaan sidik atau tanda tangan. Artinya data diubah di luar aplikasi. Catatan lain tetap aman.', 'Some records fail their hash or signature check, which means the data was changed outside the app. The other records are still safe.')}</p>
         </div>
       </section>
 
       {!ok && problems && problems.length > 0 && (
         <ul className="problems">
-          {problems.slice(0, 20).map((p) => (
-            <li key={p.id + p.problem}><span className="mono">{p.device_id} · No. {String(p.seq).padStart(6, '0')}</span> {problemText(p.problem)}</li>
+          {problemRuns(problems).slice(0, 20).map((r) => (
+            <li key={r.device_id + r.from + r.problem}>
+              <span className="mono">{r.device_id} · No. {no(r.from)}{r.to > r.from && `–${no(r.to)}`}</span> {problemText(r.problem)}
+              {r.to > r.from && ` (${r.to - r.from + 1} ${t('catatan', 'records')})`}
+            </li>
           ))}
         </ul>
       )}
@@ -300,10 +337,22 @@ function Book() {
             <h2 className="block-title"><FlaskConical size={20} aria-hidden /> {t('Uji coba: ubah satu catatan diam-diam', 'Try it: quietly change one record')}</h2>
             <Chip tone="warn">{t('Hanya di data demo', 'Demo data only')}</Chip>
           </div>
-          <p className="block-help">{t('Tombol ini menambah 5 kg ke satu nota lama langsung di penyimpanan HP, melewati aplikasi, seperti orang yang mencoba mengubah data. Lihat lencana di atas berubah merah.', 'This button adds 5 kg to one old receipt straight in the phone\'s storage, going around the app, the way someone tampering with the data would. Watch the badge at the top turn red.')}</p>
+          <p className="block-help">{t('Kedua tombol menambah 5 kg ke satu nota lama langsung di penyimpanan HP, melewati aplikasi, seperti orang yang mencoba mengubah data. Lihat lencana di atas berubah merah.', 'Both buttons add 5 kg to one old receipt straight in the phone\'s storage, going around the app, the way someone tampering with the data would. Watch the badge at the top turn red.')}</p>
+          <ol className="lab-steps">
+            <li><strong>{t('Ubah beratnya saja.', 'Change the weight only.')}</strong> {t('Sidik catatan itu tidak cocok lagi dengan isinya.', 'The record no longer matches its hash.')}</li>
+            <li><strong>{t('Ubah, lalu hitung ulang semua sidik.', 'Change it, then recompute every hash.')}</strong> {t('Seperti mengedit file cadangan di komputer: rantainya terlihat utuh, tetapi tanda tangan tidak bisa dibuat ulang tanpa kunci yang tersimpan di HP pencatat.', 'Like editing a backup file on a computer: the chain looks whole, but the signatures cannot be redone without the key that stays inside the recording phone.')}</li>
+          </ol>
           {tampered
-            ? <Button variant="secondary" icon={<RotateCcw size={20} aria-hidden />} onClick={restore}>{t('Kembalikan catatan asli', 'Restore the original record')}</Button>
-            : <Button variant="danger" icon={<FlaskConical size={20} aria-hidden />} onClick={tamper}>{t('Ubah satu nota', 'Change one receipt')}</Button>}
+            ? <>
+                <p className="notice" role="status">{attack === 'rehash'
+                  ? t(`${tampered.length} catatan ditulis ulang dengan sidik baru. Yang menangkapnya: tanda tangan.`, `${tampered.length} records were rewritten with fresh hashes. What catches it: the signatures.`)
+                  : t('1 catatan diubah. Yang menangkapnya: sidik SHA-256.', '1 record was changed. What catches it: the SHA-256 hash.')}</p>
+                <Button variant="secondary" icon={<RotateCcw size={20} aria-hidden />} onClick={restore}>{t('Kembalikan catatan asli', 'Restore the original records')}</Button>
+              </>
+            : <div className="row-actions">
+                <Button variant="danger" icon={<FlaskConical size={20} aria-hidden />} onClick={() => tamper('edit')}>{t('1. Ubah satu nota', '1. Change one receipt')}</Button>
+                <Button variant="danger" icon={<FlaskConical size={20} aria-hidden />} onClick={() => tamper('rehash')}>{t('2. Ubah + hitung ulang sidik', '2. Change + recompute hashes')}</Button>
+              </div>}
         </section>
       )}
 

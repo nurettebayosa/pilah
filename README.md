@@ -42,13 +42,15 @@ A receipt carries the entry, its signature and the public key, packed and compre
 | Attack | Caught? |
 |---|---|
 | Someone edits an old deposit in the phone's storage | Yes: the hash no longer matches |
-| They also recompute every hash after the edit | Yes: the signatures no longer match |
-| The unit changes a deposit a member already has a receipt for | Yes: the member's receipt still verifies, and checking it on the unit's phone shows "differs" |
-| Someone with the phone rebuilds the whole book under a new key | Not by the ledger alone. It shows up in two places: members' old receipts carry the old key's fingerprint, and the printed report lists each phone's key fingerprint, so the district's copy from last time will not match |
+| They also recompute every hash after the edit, for example in a backup file on a computer | Yes: the signatures no longer match, and they cannot be redone without the key inside the recording phone |
+| Someone with the unlocked phone rewrites a deposit and has the phone re-sign it | Not by the ledger alone, since the phone's own key signed it. It is caught in two other places: the member's receipt still holds the original signed record, so checking it on the unit's phone shows "differs", and both versions carry the same key's signature, which proves the unit signed both; and any backup on another committee phone refuses to merge the changed record as a conflict |
+| Someone rebuilds the whole book under a new key | Members' old receipts carry the old key's fingerprint, and the printed report lists each phone's key fingerprint, so the district's copy from last time will not match |
 | An operator writes down the wrong weight at the scale | No. Pilah records what it is told. The receipt at least lets the member see the weight the same day. |
 | A lost phone with no backup | The data is gone. Once a record has gone a week without a backup, the deposit screen asks for one; the file merges into any committee phone. |
 
-An optional operator PIN (PBKDF2-SHA256, 210,000 iterations, salted) guards payouts, corrections, prices, merges and deleting the book. It stops a member or a passer-by from using an unlocked phone. It does not stop someone who copies the storage; that is what the signatures are for.
+The demo unit has a lab (Reports → Ledger & backup) that runs the first two attacks on the phone's real storage and puts the records back afterwards.
+
+An optional operator PIN (PBKDF2-SHA256, 210,000 iterations, salted) guards payouts, corrections, prices, merges and deleting the book. It stops a member or a passer-by from using an unlocked phone. It does not stop someone with developer tools on that phone; that case is covered by members' receipts and other phones' backups, as above.
 
 ### Tested
 

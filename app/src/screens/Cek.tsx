@@ -77,7 +77,7 @@ export default function Cek({ code }: { code: string }) {
           <p className={`notice ${local === 'match' ? 'notice-ok' : 'notice-danger'}`} role="status">
             {local === 'match' && t('Cocok dengan buku tabungan di HP ini.', 'Matches the passbook on this phone.')}
             {local === 'absent' && t('Nota ini tidak ada di buku HP ini. Bisa jadi dicatat di HP petugas lain yang belum digabung.', 'This receipt is not in this phone’s ledger. It may come from another operator’s phone that has not been merged yet.')}
-            {local === 'differs' && t('PERHATIAN: buku di HP ini menyimpan isi yang BERBEDA untuk nota yang sama. Nota di tangan nasabah ini yang ditandatangani.', 'WARNING: this phone’s ledger holds DIFFERENT content for the same receipt. The member’s copy is the signed one.')}
+            {local === 'differs' && t('PERHATIAN: buku di HP ini menyimpan isi yang BERBEDA untuk nota yang sama. Nota ini ditandatangani HP unit saat setoran, jadi isinya yang tercatat waktu itu.', 'WARNING: this phone’s ledger holds DIFFERENT content for the same receipt. This receipt was signed by the unit’s phone at the time of the deposit, so it shows what was recorded then.')}
             {local === 'other-key' && t('PERHATIAN: HP pencatat di buku ini memakai kunci lain dari yang menandatangani nota.', 'WARNING: the ledger lists a different key for the recording phone than the one that signed this receipt.')}
           </p>
         )}

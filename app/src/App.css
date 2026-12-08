@@ -513,6 +513,8 @@ button.book-row:hover { background: var(--carbon-tint); }
 .demo-lab { padding: var(--s5); border: 1.5px dashed var(--warn); border-radius: var(--radius); background: var(--warn-tint); }
 .demo-lab .block-help { color: #5c3d00; }
 .demo-lab .btn { align-self: flex-start; }
+.lab-steps { margin: 0 0 var(--s4); padding-left: 1.25rem; display: grid; gap: var(--s2); color: #5c3d00; font-size: var(--t-sm); }
+.demo-lab .notice { margin-bottom: var(--s3); }
 
 /* ---------- Scan ---------- */
 .viewfinder { position: relative; inline-size: 100%; aspect-ratio: 4 / 3; max-block-size: 70dvh; border-radius: var(--radius); overflow: hidden; background: var(--night); color: #c9cddb; }

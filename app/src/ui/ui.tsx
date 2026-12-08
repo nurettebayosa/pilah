@@ -37,7 +37,7 @@ export function ChainBadge({ compact = false }: { compact?: boolean }) {
   if (problems.length === 0)
     return <a href="#/laporan/buku" className="chip chip-ok chip-link" title={t(`${entries.length} catatan, rantai hash utuh`, `${entries.length} records, hash chain intact`)}>
       <ShieldCheck size={16} aria-hidden />{compact ? t('Utuh', 'Intact') : t('Buku utuh', 'Ledger intact')}</a>
-  return <a href="#/laporan/buku" className="chip chip-danger chip-link"><ShieldAlert size={16} aria-hidden />{problems.length} {t('catatan berubah', 'records changed')}</a>
+  return <a href="#/laporan/buku" className="chip chip-danger chip-link"><ShieldAlert size={16} aria-hidden />{problems.length} {t('catatan berubah', problems.length === 1 ? 'record changed' : 'records changed')}</a>
 }
 
 export function DemoBadge() {
