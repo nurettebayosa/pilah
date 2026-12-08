@@ -48,6 +48,23 @@ per_class = [{
     'instances': int(test_counts.get(c['key'], 0)),
 } for c in classes]
 
+# Where it goes wrong, from the confusion matrix (rows = predicted, columns = true; the last index is background).
+# For each true class: how often its boxes were missed entirely, and the class it was most often mistaken for.
+cm = np.asarray(m.confusion_matrix.matrix)
+nc = len(classes)
+confusions = []
+for c in classes:
+    j = c['id']
+    total = cm[:, j].sum()
+    if total == 0:
+        continue
+    missed = cm[nc, j] / total
+    wrong = [(cm[i, j] / total, i) for i in range(nc) if i != j]
+    share, i = max(wrong) if wrong else (0.0, None)
+    confusions.append({'key': c['key'], 'label_en': c['label_en'], 'label_id': c['label'],
+                       'found': round(float(cm[j, j] / total), 3), 'missed': round(float(missed), 3),
+                       'mistaken_for': None if i is None or share < 0.05 else {'key': classes[i]['key'], 'label_en': classes[i]['label_en'], 'label_id': classes[i]['label'], 'share': round(float(share), 3)}})
+
 # 2. Export for onnxruntime-web
 onnx_path = Path(model.export(format='onnx', imgsz=imgsz, opset=17, simplify=True, dynamic=False, device='cpu'))
 dest = out_dir / 'pilah-yolo11n.onnx'
@@ -78,6 +95,7 @@ card = {
     'map50_95': round(float(m.box.map), 4),
     'size_mb': round(dest.stat().st_size / 1e6, 2),
     'per_class': per_class,
+    'confusions': confusions,
     'latency_ms': latency,
     'dataset': 'TACO (tacodataset.org), annotations CC BY 4.0, regrouped into bank sampah classes',
     'checkpoint': f'runs/{name}/weights/best.pt, chosen on the validation split',
@@ -87,3 +105,7 @@ card = {
 print(f"test mAP50 {card['map50']:.3f}  mAP50-95 {card['map50_95']:.3f}  size {card['size_mb']} MB  latency {latency}")
 for c in sorted(per_class, key=lambda c: -c['ap50']):
     print(f"  {c['ap50']*100:5.1f}%  n={c['instances']:4d}  {c['label_en']}")
+print('where it goes wrong:')
+for c in sorted(confusions, key=lambda c: c['found']):
+    mf = c['mistaken_for']
+    print(f"  {c['label_en']}: found {c['found']*100:.0f}%, missed {c['missed']*100:.0f}%" + (f", taken for {mf['label_en']} {mf['share']*100:.0f}%" if mf else ''))

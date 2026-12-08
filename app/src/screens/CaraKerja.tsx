@@ -17,6 +17,7 @@ interface ModelCard {
   size_mb: number
   per_class: { key: string; label_en: string; label_id: string; ap50: number; instances: number }[]
   latency_ms?: { device: string; ms: number }[]
+  confusions?: { key: string; label_en: string; label_id: string; found: number; missed: number; mistaken_for: { label_en: string; label_id: string; share: number } | null }[]
 }
 
 function useLiveCheck() {
@@ -151,6 +152,18 @@ function ModelCardView({ card }: { card: ModelCard }) {
           <tbody>{pc.map((c) => <tr key={c.key}><th scope="row">{t(c.label_id, c.label_en)}</th><td className="r">{num(c.ap50 * 100, 1)}%</td><td className="r">{num(c.instances)}</td></tr>)}</tbody>
         </table>
       </div>
+      {!!card.confusions?.length && <>
+        <h3 className="cara-sub">{t('Paling sering salah', 'Where it goes wrong most')}</h3>
+        <ul className="cek-list">
+          {[...card.confusions].sort((a, b) => a.found - b.found).slice(0, 5).map((c) => (
+            <li key={c.key}><strong>{t(c.label_id, c.label_en)}</strong>: {t(`ditemukan ${pct(c.found)}, terlewat ${pct(c.missed)}`, `found ${pct(c.found)}, missed ${pct(c.missed)}`)}
+              {c.mistaken_for && t(`, dikira ${c.mistaken_for.label_id} ${pct(c.mistaken_for.share)}`, `, taken for ${c.mistaken_for.label_en} ${pct(c.mistaken_for.share)}`)}</li>
+          ))}
+        </ul>
+        <p className="block-help">{t('Karena itu Pilah tidak pernah mengisi berat sendiri: deteksi hanya menyarankan jenis, petugas yang memutuskan dan menimbang.', 'That is why Pilah never fills in a weight on its own: detection only suggests a type; the operator decides and weighs.')}</p>
+      </>}
     </>
   )
 }
+
+const pct = (x: number) => `${Math.round(x * 100)}%`
