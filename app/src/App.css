@@ -157,6 +157,22 @@
 .chip-btn { cursor: pointer; min-block-size: 40px; padding-inline: var(--s4); font-size: var(--t-sm); }
 .chip-btn:hover { border-color: var(--carbon); color: var(--carbon); }
 
+/* Ledger status: a line in the book, not a badge */
+.seal { display: inline-flex; align-items: center; gap: 6px; min-block-size: 28px; font-size: var(--t-sm); font-weight: 700; color: var(--ink-2); text-decoration: none; white-space: nowrap; }
+.seal-ok { color: var(--ok); }
+.seal-bad { color: var(--numerator); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.2em; }
+.seal-count { font-weight: 400; font-size: var(--t-xs); color: var(--ink-2); padding-inline-start: 8px; border-inline-start: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+/* On a phone the stamp and the status share one line under the unit name; the count lives in the ledger view. */
+@media (max-width: 420px) { .seal-count { display: none; } }
+a.seal:hover .seal-word { text-decoration: underline; text-underline-offset: 0.2em; }
+
+/* Demo data: a rubber stamp, the way a nota is stamped LUNAS */
+.stamp {
+  display: inline-block; padding: 1px 7px; border: 3px double var(--warn); border-radius: 3px;
+  color: var(--warn); font-size: 0.6875rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; line-height: 1.5;
+  transform: rotate(-2deg); white-space: nowrap;
+}
+
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field-label { font-weight: 700; font-size: var(--t-sm); }
 .field-hint { color: var(--ink-2); font-size: var(--t-sm); }

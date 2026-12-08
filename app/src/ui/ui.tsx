@@ -30,19 +30,33 @@ export function Chip({ children, tone = 'plain', icon }: { children: ReactNode; 
   return <span className={`chip chip-${tone}`}>{icon}{children}</span>
 }
 
-/** Chain status for the top bar: verified, checking, or broken. Never colour alone: icon + word. */
-export function ChainBadge({ compact = false }: { compact?: boolean }) {
+/**
+ * Chain status for the top bar, written like a line in a ledger rather than a badge: icon, word, and the
+ * record count in the data face. Never colour alone: the word changes too. Links to the ledger view.
+ */
+export function ChainBadge() {
   const { problems, entries } = useApp()
-  if (!entries || problems === undefined) return <Chip icon={<LoaderCircle className="spin" size={16} aria-hidden />}>{t('Memeriksa buku', 'Checking ledger')}</Chip>
+  const n = entries?.length ?? 0
+  if (!entries || problems === undefined)
+    return <span className="seal" aria-live="polite"><LoaderCircle className="spin" size={16} aria-hidden /><span className="seal-word">{t('Memeriksa buku', 'Checking ledger')}</span></span>
   if (problems.length === 0)
-    return <a href="#/laporan/buku" className="chip chip-ok chip-link" title={t(`${entries.length} catatan, rantai hash utuh`, `${entries.length} records, hash chain intact`)}>
-      <ShieldCheck size={16} aria-hidden />{compact ? t('Utuh', 'Intact') : t('Buku utuh', 'Ledger intact')}</a>
-  return <a href="#/laporan/buku" className="chip chip-danger chip-link"><ShieldAlert size={16} aria-hidden />{problems.length} {t('catatan berubah', problems.length === 1 ? 'record changed' : 'records changed')}</a>
+    return (
+      <a href="#/laporan/buku" className="seal seal-ok" title={t('Rantai sidik dan tanda tangan diperiksa ulang barusan', 'Hash chain and signatures re-checked just now')}>
+        <ShieldCheck size={16} aria-hidden /><span className="seal-word">{t('Buku utuh', 'Ledger intact')}</span>
+        <span className="seal-count">{n.toLocaleString(t('id-ID', 'en-GB'))} {t('catatan', n === 1 ? 'record' : 'records')}</span>
+      </a>
+    )
+  return (
+    <a href="#/laporan/buku" className="seal seal-bad">
+      <ShieldAlert size={16} aria-hidden /><span className="seal-word">{problems.length} {t('catatan berubah', problems.length === 1 ? 'record changed' : 'records changed')}</span>
+    </a>
+  )
 }
 
+/** Fictional data gets the mark a receipt book already knows: a rubber stamp, like LUNAS on a paid nota. */
 export function DemoBadge() {
   const { isDemo } = useApp()
-  return isDemo ? <Chip tone="warn">{t('Data demo', 'Demo data')}</Chip> : null
+  return isDemo ? <span className="stamp" title={t('Unit dan nasabah fiktif. Hapus dari menu Unit.', 'Fictional unit and members. Remove it from the Unit menu.')}>{t('Data demo', 'Demo data')}</span> : null
 }
 
 /** Native <dialog> as a bottom sheet on phones and a centred panel on wide screens. */

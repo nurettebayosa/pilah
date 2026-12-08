@@ -337,7 +337,7 @@ function Book() {
             <h2 className="block-title"><FlaskConical size={20} aria-hidden /> {t('Uji coba: ubah satu catatan diam-diam', 'Try it: quietly change one record')}</h2>
             <Chip tone="warn">{t('Hanya di data demo', 'Demo data only')}</Chip>
           </div>
-          <p className="block-help">{t('Kedua tombol menambah 5 kg ke satu nota lama langsung di penyimpanan HP, melewati aplikasi, seperti orang yang mencoba mengubah data. Lihat lencana di atas berubah merah.', 'Both buttons add 5 kg to one old receipt straight in the phone\'s storage, going around the app, the way someone tampering with the data would. Watch the badge at the top turn red.')}</p>
+          <p className="block-help">{t('Kedua tombol menambah 5 kg ke satu nota lama langsung di penyimpanan HP, melewati aplikasi, seperti orang yang mencoba mengubah data. Lihat status buku di atas berubah merah.', 'Both buttons add 5 kg to one old receipt straight in the phone\'s storage, going around the app, the way someone tampering with the data would. Watch the ledger status at the top turn red.')}</p>
           <ol className="lab-steps">
             <li><strong>{t('Ubah beratnya saja.', 'Change the weight only.')}</strong> {t('Sidik catatan itu tidak cocok lagi dengan isinya.', 'The record no longer matches its hash.')}</li>
             <li><strong>{t('Ubah, lalu hitung ulang semua sidik.', 'Change it, then recompute every hash.')}</strong> {t('Seperti mengedit file cadangan di komputer: rantainya terlihat utuh, tetapi tanda tangan tidak bisa dibuat ulang tanpa kunci yang tersimpan di HP pencatat.', 'Like editing a backup file on a computer: the chain looks whole, but the signatures cannot be redone without the key that stays inside the recording phone.')}</li>
