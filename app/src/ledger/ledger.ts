@@ -9,6 +9,8 @@
  * - Two devices' logs merge by entry id (idempotent): importing the same log twice changes nothing.
  */
 
+import { ALG, verifyHash } from './sign'
+
 export type Category = string // e.g. "botol_pet", see taxonomy.ts
 
 export interface DepositLine { category: Category; grams: number; price_per_kg: number }
@@ -20,6 +22,8 @@ export type Payload =
   | { type: 'deposit'; member_id: string; lines: DepositLine[]; rejected: RejectLine[]; photo_sha256?: string }
   | { type: 'withdraw'; member_id: string; amount: number; note?: string }
   | { type: 'correction'; member_id: string; fixes: string; amount: number; grams?: number; reason: string }
+  // A phone registers its public signing key in its own chain; every later entry of that chain must be signed by it.
+  | { type: 'device_key'; device_id: string; public_key: string; alg: typeof ALG }
 
 export interface Entry {
   id: string
@@ -31,6 +35,8 @@ export interface Entry {
   payload: Payload
   prev_hash: string
   hash: string
+  /** ECDSA signature over `hash` by this device's key. Not part of the hash: it signs it. */
+  sig?: string
 }
 
 export const GENESIS = '0'.repeat(64)
@@ -76,6 +82,7 @@ export function validatePayload(p: Payload): string[] {
   if (p.type === 'correction' && (!Number.isInteger(p.amount) || !p.fixes || !p.reason)) errs.push('correction needs fixes, integer amount and reason')
   if (p.type === 'price_set') for (const [k, v] of Object.entries(p.prices)) if (!intNonNeg(v)) errs.push(`price for ${k} must be a non-negative integer`)
   if (p.type === 'member_add' && (!p.member_id || !p.name.trim())) errs.push('member needs id and name')
+  if (p.type === 'device_key' && (!p.device_id || !p.public_key || p.alg !== ALG)) errs.push('device key needs device_id, public_key and alg')
   return errs
 }
 
@@ -101,7 +108,10 @@ export async function makeEntry(args: {
 
 export interface ChainProblem { device_id: string; seq: number; id: string; problem: string }
 
-/** Verifies every device chain: hashes, links and gapless sequence numbers. Empty array = intact. */
+/**
+ * Verifies every device chain: hashes, links, gapless sequence numbers and, once a phone has registered its
+ * key, a valid signature on every entry. Empty array = intact.
+ */
 export async function verify(entries: Entry[]): Promise<ChainProblem[]> {
   const problems: ChainProblem[] = []
   const byDevice = new Map<string, Entry[]>()
@@ -109,12 +119,21 @@ export async function verify(entries: Entry[]): Promise<ChainProblem[]> {
   for (const [device_id, list] of byDevice) {
     list.sort((a, b) => a.seq - b.seq)
     let prev = GENESIS
+    let pub: string | undefined
     for (let i = 0; i < list.length; i++) {
       const e = list[i]
       const at = { device_id, seq: e.seq, id: e.id }
       if (e.seq !== i + 1) problems.push({ ...at, problem: `missing or duplicate entry before seq ${e.seq}` })
       if (e.prev_hash !== prev) problems.push({ ...at, problem: 'link to previous entry is broken' })
       if ((await hashEntry(e)) !== e.hash) problems.push({ ...at, problem: 'content does not match its hash (edited)' })
+      // A key registered by this chain signs itself and everything after it.
+      if (e.payload.type === 'device_key' && e.payload.device_id === device_id) pub = e.payload.public_key
+      // Every chain starts by registering its key, so stripping keys and signatures is not a way around them.
+      if (i === 0 && !pub) problems.push({ ...at, problem: 'chain does not start with a signing key' })
+      if (pub) {
+        if (!e.sig) problems.push({ ...at, problem: 'entry is not signed' })
+        else if (!(await verifyHash(pub, e.hash, e.sig))) problems.push({ ...at, problem: 'signature does not match' })
+      }
       prev = e.hash
     }
   }

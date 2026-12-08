@@ -5,7 +5,7 @@ import { t } from '../i18n'
 import { lineValue, type DepositLine, type Entry, type RejectLine } from '../ledger/ledger'
 import { append } from '../ledger/store'
 import { gramsToInput, kg, parseKg, percent, rupiah } from '../ui/format'
-import { Nota, notaText } from '../ui/Nota'
+import { Nota, notaText, useReceiptLink } from '../ui/Nota'
 import { Button, Chip, Sheet } from '../ui/ui'
 
 const GROUPS = [...new Set(SELLABLE.map((c) => c.group))]
@@ -61,6 +61,7 @@ export function Setor() {
   }
 
   const balanceAfter = member && saved ? state?.members[member.member_id]?.balance : undefined
+  const link = useReceiptLink(saved, member?.name ?? '', unitName)
 
   return (
     <div className="screen setor">
@@ -139,7 +140,7 @@ export function Setor() {
             <Nota entry={saved as never} memberName={member.name} unitName={unitName} balanceAfter={balanceAfter} tearing={tearing} />
             <div className="nota-actions">
               <Button variant="secondary" icon={<MessageCircle size={20} aria-hidden />}
-                onClick={() => open(`https://wa.me/?text=${encodeURIComponent(notaText(saved as never, member.name, unitName, balanceAfter))}`, '_blank', 'noopener')}>
+                onClick={() => open(`https://wa.me/?text=${encodeURIComponent(notaText(saved as never, member.name, unitName, balanceAfter, link?.url))}`, '_blank', 'noopener')}>
                 {t('Kirim ke WhatsApp', 'Send to WhatsApp')}</Button>
               <Button variant="primary" onClick={finish}>{t('Setoran berikutnya', 'Next deposit')}</Button>
             </div>

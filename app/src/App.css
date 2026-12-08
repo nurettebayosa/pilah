@@ -365,6 +365,18 @@ select.input { appearance: none; padding-right: 40px; cursor: pointer;
 .nota-note { font-size: var(--t-sm); color: var(--numerator); }
 .nota-balance { display: flex; justify-content: space-between; align-items: baseline; padding: var(--s3); background: var(--carbon-tint); border-radius: 6px; color: var(--carbon-deep); }
 .nota-balance strong { font-size: var(--t-lg); }
+/* A signed receipt holds ~95 modules; it needs about 3px a module on a screen to scan, so it gets the full width. */
+.nota-verify { display: flex; flex-direction: column; align-items: center; gap: var(--s3); padding: var(--s4); margin-block: var(--s2); border: 1px solid var(--rule); border-radius: var(--radius-sm); background: var(--ply-white); text-align: center; }
+.nota-verify .qr { color: var(--ink); inline-size: min(100%, 300px); block-size: auto; aspect-ratio: 1; }
+.nota-verify p { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: var(--t-xs); color: var(--ink-2); margin: 0; max-inline-size: 34ch; }
+.nota-verify strong { color: var(--ink); font-size: var(--t-sm); }
+
+/* Receipt check page: opened by anyone who scans a receipt, usually a member with no Pilah data at all. */
+.cek { min-block-size: 100dvh; display: flex; justify-content: center; padding: var(--s6) var(--s4) var(--s10); background: var(--paper); }
+.cek-col { inline-size: 100%; max-inline-size: 560px; display: flex; flex-direction: column; gap: var(--s5); }
+.cek-list { margin: 0; padding-left: 1.2em; display: grid; gap: var(--s2); color: var(--ink-2); font-size: var(--t-sm); }
+.cek-list strong { color: var(--ink); }
+.cek-fine { font-size: var(--t-xs); color: var(--ink-2); }
 .nota-foot { display: flex; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; font-size: var(--t-xs); color: var(--ink-2); padding-top: var(--s2); border-top: 1px dashed var(--rule); }
 .nota-actions { display: flex; gap: var(--s3); flex-wrap: wrap; justify-content: flex-end; margin-top: var(--s5); }
 .nota-actions .btn { flex: 1 1 12rem; }
@@ -483,7 +495,7 @@ button.book-row:hover { background: var(--carbon-tint); }
 .sign-name { color: var(--ink-2); padding-top: var(--s1); }
 
 .verdict { display: flex; gap: var(--s4); align-items: flex-start; padding: var(--s5); border-radius: var(--radius); background: var(--ply-white); border: 1.5px solid var(--rule); }
-.verdict h2 { font-size: var(--t-xl); font-weight: 800; }
+.verdict h1, .verdict h2 { font-size: var(--t-xl); font-weight: 800; }
 .verdict p { color: var(--ink-2); margin-top: var(--s1); max-inline-size: 65ch; }
 .verdict-ok { border-color: var(--ok); }
 .verdict-ok > svg { color: var(--ok); flex: none; }

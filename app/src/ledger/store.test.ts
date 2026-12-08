@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import { append, exportLog, importLog, PilahDB, state, withdraw } from './store'
+import { hashEntry, verify, GENESIS, type Entry } from './ledger'
 import { setLang } from '../i18n'
 
 setLang('id') // the messages below are asserted in Bahasa
@@ -11,8 +12,10 @@ describe('store', () => {
   it('parallel appends on one device get distinct, gapless seq numbers', async () => {
     const d = fresh()
     await Promise.all(Array.from({ length: 10 }, (_, i) => append({ type: 'member_add', member_id: `m${i}`, name: `W${i}` }, d)))
-    const seqs = (await d.entries.toArray()).map((e) => e.seq).sort((a, b) => a - b)
-    expect(seqs).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+    const all = await d.entries.toArray()
+    expect(all.map((e) => e.seq).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
+    // the phone's key is registered once, first, before any signed record
+    expect(all.filter((e) => e.payload.type === 'device_key').map((e) => e.seq)).toEqual([1])
   })
 
   it('refuses a withdrawal above the balance', async () => {
@@ -29,7 +32,7 @@ describe('store', () => {
     await append({ type: 'member_add', member_id: 'm1', name: 'Bu Siti' }, a)
     await append({ type: 'deposit', member_id: 'm1', lines: [{ category: 'kardus', grams: 2000, price_per_kg: 1200 }], rejected: [] }, a)
     const file = await exportLog(a)
-    expect((await importLog(file, b)).added).toBe(2)
+    expect((await importLog(file, b)).added).toBe(3) // key + member + deposit
     expect((await importLog(file, b)).added).toBe(0)
     expect((await state(b)).members.m1.balance).toBe(2400)
 
@@ -40,5 +43,29 @@ describe('store', () => {
     const r = await importLog(forged, c)
     expect(r.added).toBe(0)
     expect(r.problems.length).toBeGreaterThan(0)
+  })
+
+  it('signs every entry, and a rewrite that rebuilds every hash is still caught', async () => {
+    const d = fresh()
+    await append({ type: 'member_add', member_id: 'm1', name: 'Bu Siti' }, d)
+    await append({ type: 'deposit', member_id: 'm1', lines: [{ category: 'kardus', grams: 2000, price_per_kg: 1200 }], rejected: [] }, d)
+    const log = (await exportLog(d)).entries.sort((a, b) => a.seq - b.seq)
+    expect(log.every((e) => typeof e.sig === 'string')).toBe(true)
+    expect(await verify(log)).toEqual([])
+
+    // An attacker with access to storage edits the deposit and recomputes the whole chain. Hashes line up again;
+    // the signatures cannot be redone without the phone's private key.
+    let prev = GENESIS
+    const forged: Entry[] = []
+    for (const e of structuredClone(log)) {
+      if (e.payload.type === 'deposit') e.payload.lines[0].grams = 20000
+      const base = { ...e, prev_hash: prev }
+      const hash = await hashEntry(base)
+      forged.push({ ...base, hash })
+      prev = hash
+    }
+    const problems = await verify(forged)
+    expect(problems.map((p) => p.problem)).toContain('signature does not match')
+    expect(problems.some((p) => p.problem.includes('hash'))).toBe(false)
   })
 })

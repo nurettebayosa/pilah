@@ -1,8 +1,9 @@
 import { Download, FlaskConical, Printer, RotateCcw, ShieldAlert, ShieldCheck, Upload } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { CATEGORIES, categoryLabel, SELLABLE, useApp } from '../app/context'
 import type { Entry } from '../ledger/ledger'
-import { db, exportLog, importLog, type ExportFile } from '../ledger/store'
+import { db, deviceKeys, exportLog, importLog, type ExportFile } from '../ledger/store'
+import { fingerprint } from '../ledger/sign'
 import { monthly, semester, toCSV, type MonthRow } from '../report/report'
 import { dateLong, dateTime, kg, monthName, percent, rupiah } from '../ui/format'
 import { Button, Chip, Empty } from '../ui/ui'
@@ -28,6 +29,26 @@ export default function Laporan({ view = '' }: { view?: string }) {
       {view === 'cetak' ? <Semester /> : view === 'buku' ? <Book /> : <Monthly />}
     </div>
   )
+}
+
+const problemText = (p: string) =>
+  p === 'content does not match its hash (edited)' ? t('isi diubah setelah dicatat', 'content edited after it was recorded')
+  : p === 'link to previous entry is broken' ? t('sambungan ke catatan sebelumnya putus', 'link to the previous record is broken')
+  : p === 'signature does not match' ? t('tanda tangan HP tidak cocok', 'the phone’s signature does not match')
+  : p === 'entry is not signed' ? t('catatan tanpa tanda tangan', 'record is not signed')
+  : p === 'chain does not start with a signing key' ? t('buku HP ini tidak diawali kunci tanda tangan', 'this phone’s chain does not start with a signing key')
+  : t('ada catatan hilang atau ganda', 'a record is missing or duplicated')
+
+/** Short fingerprints of every phone key registered in the ledger, for people to compare by eye. */
+function useFingerprints(entries: Entry[] | undefined) {
+  const [fps, setFps] = useState<Record<string, string>>({})
+  useEffect(() => {
+    let alive = true
+    const keys = [...deviceKeys(entries ?? []).entries()]
+    Promise.all(keys.map(async ([d, k]) => [d, await fingerprint(k)] as const)).then((r) => alive && setFps(Object.fromEntries(r)))
+    return () => { alive = false }
+  }, [entries])
+  return fps
 }
 
 function download(name: string, text: string, type: string) {
@@ -112,6 +133,7 @@ function Semester() {
   const [end, setEnd] = useState(() => months[months.length - 1] ?? new Date().toISOString().slice(0, 7))
   const rep = useMemo(() => semester(entries ?? [], unitName, end, (problems ?? []).length === 0), [entries, unitName, end, problems])
   const lastHash = entries?.length ? entries[entries.length - 1].hash : ''
+  const fps = useFingerprints(entries)
   if (!months.length) return <Empty title={t('Belum ada data untuk dilaporkan', 'Nothing to report yet')} />
   const cats = CATEGORIES.filter((c) => !c.reject && rep.totals.by_category[c.key])
 
@@ -188,6 +210,10 @@ function Semester() {
             <strong>{rep.chain_ok ? t('utuh, tidak ada catatan yang diubah', 'intact, no record was changed') : t('ADA catatan yang berubah, lihat menu Buku', 'SOME records were changed, see the Ledger view')}</strong>.
           </p>
           <p className="mono report-hash">{t('Sidik terakhir', 'Last hash')} {lastHash.slice(0, 16)} · {t('dibuat', 'made')} {dateTime(rep.generated_at)}</p>
+          {Object.keys(fps).length > 0 && (
+            <p>{t('Kunci tanda tangan HP pencatat (cocokkan dengan kunci di nota nasabah):', 'Signing keys of the recording phones (compare with the key on members’ receipts):')}{' '}
+              {Object.entries(fps).map(([d, f], i) => <span key={d}>{i > 0 && ', '}<span className="mono">{d} {f}</span></span>)}</p>
+          )}
         </section>
 
         <footer className="report-sign">
@@ -206,6 +232,7 @@ function Book() {
     try { return JSON.parse(sessionStorage.getItem('pilah:tamper') ?? 'null') } catch { return null }
   })
   const file = useRef<HTMLInputElement>(null)
+  const fps = useFingerprints(entries)
   const devices = useMemo(() => {
     const m = new Map<string, { n: number; first: string; last: string; tip: string }>()
     for (const e of entries ?? []) {
@@ -259,7 +286,7 @@ function Book() {
       {!ok && problems && problems.length > 0 && (
         <ul className="problems">
           {problems.slice(0, 20).map((p) => (
-            <li key={p.id + p.problem}><span className="mono">{p.device_id} · No. {String(p.seq).padStart(6, '0')}</span> {p.problem === 'content does not match its hash (edited)' ? t('isi diubah setelah dicatat', 'content edited after it was recorded') : p.problem === 'link to previous entry is broken' ? t('sambungan ke catatan sebelumnya putus', 'link to the previous record is broken') : t('ada catatan hilang atau ganda', 'a record is missing or duplicated')}</li>
+            <li key={p.id + p.problem}><span className="mono">{p.device_id} · No. {String(p.seq).padStart(6, '0')}</span> {problemText(p.problem)}</li>
           ))}
         </ul>
       )}
@@ -281,9 +308,9 @@ function Book() {
         <h2 className="block-title">{t('HP yang mencatat', 'Recording phones')}</h2>
         <div className="table-wrap">
           <table className="data">
-            <thead><tr><th scope="col">{t('HP', 'Phone')}</th><th scope="col" className="r">{t('Catatan', 'Records')}</th><th scope="col">{t('Sejak', 'Since')}</th><th scope="col">{t('Terakhir', 'Latest')}</th><th scope="col">{t('Sidik ujung', 'Chain tip')}</th></tr></thead>
+            <thead><tr><th scope="col">{t('HP', 'Phone')}</th><th scope="col" className="r">{t('Catatan', 'Records')}</th><th scope="col">{t('Sejak', 'Since')}</th><th scope="col">{t('Terakhir', 'Latest')}</th><th scope="col">{t('Sidik ujung', 'Chain tip')}</th><th scope="col">{t('Kunci', 'Key')}</th></tr></thead>
             <tbody>{devices.map(([d, v]) => (
-              <tr key={d}><th scope="row" className="mono">{d}</th><td className="r">{v.n}</td><td>{dateLong(v.first)}</td><td>{dateTime(v.last)}</td><td className="mono">{v.tip.slice(0, 12)}</td></tr>
+              <tr key={d}><th scope="row" className="mono">{d}</th><td className="r">{v.n}</td><td>{dateLong(v.first)}</td><td>{dateTime(v.last)}</td><td className="mono">{v.tip.slice(0, 12)}</td><td className="mono">{fps[d] ?? '–'}</td></tr>
             ))}</tbody>
           </table>
         </div>

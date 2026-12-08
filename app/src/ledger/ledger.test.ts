@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { contaminationRate, fold, makeEntry, merge, verify, type Entry, type Payload } from './ledger'
+import { ALG, generateKey, signHash } from './sign'
 
 const U = 'unit-demo'
 
+/** A signed chain as a phone writes it: entry 0 registers the phone's key, then the given payloads (index 1..n). */
 async function chain(device: string, payloads: Payload[], t0 = Date.UTC(2026, 11, 1)) {
+  const k = await generateKey()
   const out: Entry[] = []
-  for (const [i, payload] of payloads.entries()) {
-    out.push(await makeEntry({ unit_id: U, device_id: device, by: 'op', payload, last: out.at(-1), ts: new Date(t0 + i * 60_000).toISOString() }))
+  const all: Payload[] = [{ type: 'device_key', device_id: device, public_key: k.pub, alg: ALG }, ...payloads]
+  for (const [i, payload] of all.entries()) {
+    const e = await makeEntry({ unit_id: U, device_id: device, by: 'op', payload, last: out.at(-1), ts: new Date(t0 + i * 60_000).toISOString() })
+    out.push({ ...e, sig: await signHash(k.privateKey, e.hash) })
   }
   return out
 }
@@ -37,20 +42,33 @@ describe('ledger', () => {
   it('detects an edited old entry, even if the editor recomputes its hash', async () => {
     const log = await chain('hp-1', [prices, siti, deposit])
     const tampered = structuredClone(log)
-    ;(tampered[2].payload as Extract<Payload, { type: 'deposit' }>).lines[0].grams = 12500
+    ;(tampered[3].payload as Extract<Payload, { type: 'deposit' }>).lines[0].grams = 12500
     expect((await verify(tampered)).map((p) => p.problem)).toContain('content does not match its hash (edited)')
     // re-hashing the edited entry moves the break to the link of the next entry instead of hiding it
     const log2 = await chain('hp-1', [prices, siti, deposit, { type: 'withdraw', member_id: 'm1', amount: 1000 }])
     const t2 = structuredClone(log2)
-    ;(t2[2].payload as Extract<Payload, { type: 'deposit' }>).lines[0].grams = 12500
+    ;(t2[3].payload as Extract<Payload, { type: 'deposit' }>).lines[0].grams = 12500
     const { hashEntry } = await import('./ledger')
-    t2[2].hash = await hashEntry(t2[2])
+    t2[3].hash = await hashEntry(t2[3])
     expect((await verify(t2)).map((p) => p.problem)).toContain('link to previous entry is broken')
+  })
+
+  it('refuses a chain whose keys and signatures were stripped', async () => {
+    const log = await chain('hp-1', [prices, siti, deposit])
+    const { hashEntry, GENESIS } = await import('./ledger')
+    let prev = GENESIS
+    const stripped: Entry[] = []
+    for (const [i, e] of log.slice(1).entries()) {
+      const base = { ...e, seq: i + 1, prev_hash: prev, sig: undefined }
+      const hash = await hashEntry(base)
+      stripped.push({ ...base, hash }); prev = hash
+    }
+    expect((await verify(stripped)).map((p) => p.problem)).toContain('chain does not start with a signing key')
   })
 
   it('detects a deleted entry', async () => {
     const log = await chain('hp-1', [prices, siti, deposit])
-    const problems = await verify([log[0], log[2]])
+    const problems = await verify([log[0], log[1], log[3]])
     expect(problems.length).toBeGreaterThan(0)
   })
 
@@ -59,7 +77,7 @@ describe('ledger', () => {
     const b = await chain('hp-2', [{ type: 'withdraw', member_id: 'm1', amount: 2000 }], Date.UTC(2026, 11, 2))
     const once = merge(a, b)
     const twice = merge(once.entries, b)
-    expect(once.added).toBe(1)
+    expect(once.added).toBe(2) // hp-2's key + its withdrawal
     expect(twice.added).toBe(0)
     expect(fold(merge(b, a).entries)).toEqual(fold(once.entries))
     expect(await verify(once.entries)).toEqual([])
@@ -68,10 +86,10 @@ describe('ledger', () => {
   it('never overwrites a conflicting copy of the same entry', async () => {
     const a = await chain('hp-1', [prices, siti, deposit])
     const forged = structuredClone(a)
-    forged[2].hash = 'f'.repeat(64)
+    forged[3].hash = 'f'.repeat(64)
     const r = merge(a, forged)
     expect(r.conflicts).toHaveLength(1)
-    expect(r.entries.find((e) => e.id === a[2].id)?.hash).toBe(a[2].hash)
+    expect(r.entries.find((e) => e.id === a[3].id)?.hash).toBe(a[3].hash)
   })
 
   it('rejects invalid payloads before they reach the chain', async () => {

@@ -1,16 +1,24 @@
 import Dexie, { type Table } from 'dexie'
 import { fold, makeEntry, merge, verify, type Entry, type Payload } from './ledger'
 import { t } from '../i18n'
+import { ALG, generateKey, signHash, type DeviceKey } from './sign'
 
 interface Meta { key: string; value: string }
+interface KeyRow extends DeviceKey { device_id: string }
 
 export class PilahDB extends Dexie {
   entries!: Table<Entry, string>
   meta!: Table<Meta, string>
+  keys!: Table<KeyRow, string>
   constructor(name = 'pilah') {
     super(name)
     // &[device_id+seq] is unique: two taps racing on one device can never produce the same seq
     this.version(1).stores({ entries: 'id, &[device_id+seq], ts, device_id', meta: 'key' })
+    // v2: this phone's signing key. CryptoKey objects are stored as they are; the private half cannot be exported.
+    this.version(2).stores({ entries: 'id, &[device_id+seq], ts, device_id', meta: 'key', keys: 'device_id' }).upgrade(async (tx) => {
+      // Demo data from before signatures would now fail the check; drop it so the welcome screen offers a fresh, signed demo.
+      if ((await tx.table('meta').get('unit_id'))?.value === 'unit-demo') await tx.table('entries').clear()
+    })
   }
 }
 
@@ -51,6 +59,7 @@ export async function resetUnit(opts: { unit_name: string; demo?: Entry[] }, d: 
     if (opts.demo) await d.entries.bulkAdd(opts.demo)
   })
   ids.delete(d)
+  registered.delete(d)
 }
 
 export async function setMeta(key: 'operator' | 'unit_name', value: string, d: PilahDB = db) {
@@ -67,10 +76,13 @@ const lastOf = (d: PilahDB, device_id: string) =>
  */
 export async function append(payload: Payload, d: PilahDB = db): Promise<Entry> {
   const { device_id, unit_id, operator } = await identity(d)
+  const key = await deviceKey(d, device_id)
+  if (payload.type !== 'device_key') await registerKey(d, device_id, key)
   const id = crypto.randomUUID()
   for (let attempt = 0; attempt < 50; attempt++) {
     const last = await lastOf(d, device_id)
-    const e = await makeEntry({ unit_id, device_id, by: operator, payload, last, id })
+    const unsigned = await makeEntry({ unit_id, device_id, by: operator, payload, last, id })
+    const e = { ...unsigned, sig: await signHash(key.privateKey, unsigned.hash) }
     try {
       await d.transaction('rw', d.entries, async () => {
         const tip = await lastOf(d, device_id)
@@ -87,6 +99,41 @@ export async function append(payload: Payload, d: PilahDB = db): Promise<Entry> 
 }
 
 class TipMoved extends Error { name = 'TipMoved' }
+
+const keys = new WeakMap<PilahDB, Promise<DeviceKey>>()
+/** This phone's signing key, created once. Two first calls racing agree on one key (add() is unique). */
+function deviceKey(d: PilahDB, device_id: string): Promise<DeviceKey> {
+  if (!keys.has(d)) {
+    keys.set(d, (async () => {
+      const have = await d.keys.get(device_id)
+      if (have) return have
+      const k = await generateKey()
+      try { await d.keys.add({ device_id, ...k }); return k }
+      catch { return (await d.keys.get(device_id))! }
+    })())
+  }
+  return keys.get(d)!
+}
+
+const registered = new WeakMap<PilahDB, Promise<void>>()
+/** Puts the public key in this phone's chain once, before the first signed record (again after a reset). */
+function registerKey(d: PilahDB, device_id: string, k: DeviceKey): Promise<void> {
+  if (!registered.has(d)) {
+    registered.set(d, (async () => {
+      const found = await d.entries.where('device_id').equals(device_id)
+        .filter((e) => e.payload.type === 'device_key' && e.payload.public_key === k.pub).first()
+      if (!found) await append({ type: 'device_key', device_id, public_key: k.pub, alg: ALG }, d)
+    })().catch((err) => { registered.delete(d); throw err }))
+  }
+  return registered.get(d)!
+}
+
+/** Public keys registered in the ledger, per phone (latest registration wins). */
+export function deviceKeys(entries: Entry[]): Map<string, string> {
+  const m = new Map<string, string>()
+  for (const e of entries) if (e.payload.type === 'device_key' && e.payload.device_id === e.device_id) m.set(e.device_id, e.payload.public_key)
+  return m
+}
 
 export const allEntries = (d: PilahDB = db) => d.entries.toArray()
 export const state = async (d: PilahDB = db) => fold(await allEntries(d))

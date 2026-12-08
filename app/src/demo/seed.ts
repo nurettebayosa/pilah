@@ -4,9 +4,18 @@
  * so the demo never implies an impact result Pilah has not measured in the field.
  */
 import { makeEntry, type Entry, type Payload } from '../ledger/ledger'
+import { ALG, b64url, signHash } from '../ledger/sign'
 import taxonomy from '../taxonomy.json'
 
 export const DEMO_UNIT = 'Bank Sampah Contoh (data demo)'
+
+/** The demo phone's signing key. Public on purpose: it only ever signs the fictional demo unit. */
+const DEMO_KEY: JsonWebKey = { kty: 'EC', crv: 'P-256', x: 'lQM5Z-W2FjI4NGv7OXcT9xdRzoI-4KO_nV_NmTkK1aw', y: 'VYRKc6Dq2AyYN6q3BwDFvFyxJBOL-M1FRWUeJNvYa-0', d: 'NdaNAW4WkvpPVKEC2aQ1aS907QnEf7lZxmNwUyN_Nbc' }
+const DEMO_PUB = b64url(new Uint8Array([4, ...base64urlBytes(DEMO_KEY.x!), ...base64urlBytes(DEMO_KEY.y!)]))
+function base64urlBytes(s: string) {
+  const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4))
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0))
+}
 
 const NAMES = ['Bu Siti Aminah', 'Bu Rina Wulandari', 'Pak Darto', 'Bu Yuyun', 'Bu Kartini', 'Pak Ujang', 'Bu Lilis', 'Bu Nining',
   'Pak Asep', 'Bu Euis', 'Bu Dewi Sartika', 'Pak Hendra', 'Bu Wati', 'Bu Neneng', 'Pak Rahmat', 'Bu Tuti', 'Bu Iis', 'Pak Dadang',
@@ -21,13 +30,16 @@ function rng(seed: number) {
 export async function demoEntries(endMonth = new Date().toISOString().slice(0, 7), months = 6, device_id = 'hp-demo', now = Date.now()): Promise<Entry[]> {
   const r = rng(20261208)
   const out: Entry[] = []
+  const key = await crypto.subtle.importKey('jwk', DEMO_KEY, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign'])
   const push = async (payload: Payload, ts: string) => {
     if (Date.parse(ts) > now) return // keep drawing random numbers so earlier months stay identical
-    out.push(await makeEntry({ unit_id: 'unit-demo', device_id, by: 'Bu Ketua (demo)', payload, last: out.at(-1), ts }))
+    const e = await makeEntry({ unit_id: 'unit-demo', device_id, by: 'Bu Ketua (demo)', payload, last: out.at(-1), ts })
+    out.push({ ...e, sig: await signHash(key, e.hash) })
   }
   const prices = Object.fromEntries(taxonomy.ledger_categories.map((c) => [c.key, c.example_price]))
   const [y, m] = endMonth.split('-').map(Number)
   const start = Date.UTC(y, m - months, 1, 1, 0)
+  await push({ type: 'device_key', device_id, public_key: DEMO_PUB, alg: ALG }, new Date(start - 60_000).toISOString())
   await push({ type: 'price_set', prices }, new Date(start).toISOString())
   for (const [i, name] of NAMES.entries()) {
     await push({ type: 'member_add', member_id: `m${String(i + 1).padStart(3, '0')}`, name, rt_rw: `0${1 + (i % 4)}/05` },
@@ -45,7 +57,7 @@ export async function demoEntries(endMonth = new Date().toISOString().slice(0, 7
         }))
         if (!lines.length) lines.push({ category: 'kardus', grams: 1000 + Math.round(r() * 200) * 10, price_per_kg: prices.kardus as number })
         const rejected = r() < 0.45 ? [{ category: r() < 0.8 ? 'residu' : 'b3', grams: Math.round((50 + r() * 900) / 10) * 10,
-          reason: ['sachet/kemasan berlapis', 'kresek berminyak', 'styrofoam', 'baterai'][Math.floor(r() * 4)] }] : []
+          reason: ['Sachet / kemasan berlapis', 'Kresek berminyak', 'Styrofoam', 'Baterai / lampu'][Math.floor(r() * 4)] }] : []
         await push({ type: 'deposit', member_id: `m${String(i + 1).padStart(3, '0')}`, lines, rejected },
           new Date(base + k * 6 * 60_000).toISOString())
       }
@@ -56,7 +68,7 @@ export async function demoEntries(endMonth = new Date().toISOString().slice(0, 7
       const amount = 5000 + Math.floor(r() * 4) * 5000
       const id = `m${String(i + 1).padStart(3, '0')}`
       const bal = balanceOf(out, id)
-      if (bal >= amount) await push({ type: 'withdraw', member_id: id, amount, note: 'tarik tunai' }, new Date(Date.UTC(y, m - months + mi, 26, 2, w)).toISOString())
+      if (bal >= amount) await push({ type: 'withdraw', member_id: id, amount }, new Date(Date.UTC(y, m - months + mi, 26, 2, w)).toISOString())
     }
   }
   return out
