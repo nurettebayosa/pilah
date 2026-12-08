@@ -1,122 +1,82 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { ClipboardList, ScanLine, Users, FileBarChart, Settings } from 'lucide-react'
+import { lazy, Suspense, type ReactNode } from 'react'
+import { AppProvider, useApp, useRoute } from './app/context'
+import { ChainBadge, DemoBadge } from './ui/ui'
+import { Setor } from './screens/Setor'
+import { Welcome } from './screens/Welcome'
+import { PilahMark } from './ui/Mark'
 import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
+const Nasabah = lazy(() => import('./screens/Nasabah'))
+const Laporan = lazy(() => import('./screens/Laporan'))
+const Scan = lazy(() => import('./screens/Scan'))
+const Unit = lazy(() => import('./screens/Unit'))
+
+const AREAS = [
+  { key: 'setor', label: 'Setor', icon: ClipboardList },
+  { key: 'scan', label: 'Scan', icon: ScanLine },
+  { key: 'nasabah', label: 'Nasabah', icon: Users },
+  { key: 'laporan', label: 'Laporan', icon: FileBarChart },
+] as const
+
+function Shell() {
+  const { entries, unitName } = useApp()
+  const [route] = useRoute()
+  const area = route[0]
+
+  if (entries === undefined) return <div className="boot" aria-busy="true" />
+  if (entries.length === 0 && area !== 'unit') return <Welcome />
+
+  let screen: ReactNode
+  switch (area) {
+    case 'scan': screen = <Scan />; break
+    case 'nasabah': screen = <Nasabah id={route[1]} />; break
+    case 'laporan': screen = <Laporan view={route[1]} />; break
+    case 'unit': screen = <Unit />; break
+    default: screen = <Setor />
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <div className="shell" data-area={area}>
+      <a className="skip" href="#main">Lewati ke isi</a>
+      <nav className="rail" aria-label="Menu utama">
+        <a className="rail-brand" href="#/setor" aria-label="Pilah, ke halaman setor">
+          <PilahMark /><span>Pilah</span>
+        </a>
+        <ul>
+          {AREAS.map(({ key, label, icon: Icon }) => (
+            <li key={key}>
+              <a href={`#/${key}`} className="nav-item" aria-current={area === key ? 'page' : undefined}>
+                <Icon size={24} aria-hidden /><span>{label}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <a href="#/unit" className="nav-item rail-unit" aria-current={area === 'unit' ? 'page' : undefined}>
+          <Settings size={22} aria-hidden /><span>Unit &amp; harga</span>
+        </a>
+      </nav>
+      <header className="topbar">
+        <div className="topbar-unit">
+          <p className="topbar-name">{unitName || 'Bank sampah'}</p>
+          <div className="topbar-chips"><DemoBadge /><ChainBadge /></div>
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+        <a href="#/unit" className="icon-link topbar-settings" aria-label="Unit dan harga"><Settings size={24} aria-hidden /></a>
+      </header>
+      <main id="main" className="main">
+        <Suspense fallback={<div className="skeleton-screen" aria-busy="true" />}>{screen}</Suspense>
+      </main>
+      <nav className="tabbar" aria-label="Menu utama">
+        {AREAS.map(({ key, label, icon: Icon }) => (
+          <a key={key} href={`#/${key}`} className="tab" aria-current={area === key ? 'page' : undefined}>
+            <Icon size={24} aria-hidden /><span>{label}</span>
+          </a>
+        ))}
+      </nav>
+    </div>
   )
 }
 
-export default App
+export default function App() {
+  return <AppProvider><Shell /></AppProvider>
+}

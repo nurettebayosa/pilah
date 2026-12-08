@@ -17,11 +17,14 @@ function rng(seed: number) {
   return () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296 }
 }
 
-export async function demoEntries(endMonth = '2026-12', months = 6, device_id = 'hp-demo'): Promise<Entry[]> {
+/** Six months of demo activity ending this month. Nothing is dated in the future: days after `now` are skipped. */
+export async function demoEntries(endMonth = new Date().toISOString().slice(0, 7), months = 6, device_id = 'hp-demo', now = Date.now()): Promise<Entry[]> {
   const r = rng(20261208)
   const out: Entry[] = []
-  const push = async (payload: Payload, ts: string) =>
+  const push = async (payload: Payload, ts: string) => {
+    if (Date.parse(ts) > now) return // keep drawing random numbers so earlier months stay identical
     out.push(await makeEntry({ unit_id: 'unit-demo', device_id, by: 'Bu Ketua (demo)', payload, last: out.at(-1), ts }))
+  }
   const prices = Object.fromEntries(taxonomy.ledger_categories.map((c) => [c.key, c.example_price]))
   const [y, m] = endMonth.split('-').map(Number)
   const start = Date.UTC(y, m - months, 1, 1, 0)

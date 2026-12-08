@@ -40,6 +40,18 @@ export async function identity(d: PilahDB = db) {
   return { device_id, unit_id, operator }
 }
 
+/** Wipes this phone's ledger and starts either an empty unit or the labelled demo unit. */
+export async function resetUnit(opts: { unit_name: string; demo?: Entry[] }, d: PilahDB = db) {
+  await d.transaction('rw', d.entries, d.meta, async () => {
+    await d.entries.clear()
+    await d.meta.where('key').anyOf(['unit_id', 'unit_name']).delete()
+    await d.meta.put({ key: 'unit_id', value: opts.demo ? 'unit-demo' : 'unit-' + crypto.randomUUID().slice(0, 8) })
+    await d.meta.put({ key: 'unit_name', value: opts.unit_name })
+    if (opts.demo) await d.entries.bulkAdd(opts.demo)
+  })
+  ids.delete(d)
+}
+
 export async function setMeta(key: 'operator' | 'unit_name', value: string, d: PilahDB = db) {
   await d.meta.put({ key, value })
 }
