@@ -37,6 +37,16 @@ Each phone generates an ECDSA P-256 key the first time it records something. The
 
 A receipt carries the entry, its signature and the public key, packed and compressed into the URL fragment, so the page that checks it never sends it anywhere. On a phone that holds the ledger, the check also says whether the receipt matches the book, is missing from it, or differs from it.
 
+### Check a receipt without Pilah
+
+Nobody has to trust the app to know whether a receipt is genuine. `tools/verify_receipt.py` is a second, independent implementation of the same check in about 100 lines of Python (needs the `cryptography` package, never goes online):
+
+```sh
+python tools/verify_receipt.py "https://…/#/cek/<code>"
+```
+
+It recomputes the entry's hash, verifies the ECDSA signature, and prints the key fingerprint to compare with the unit's printed report. `--selftest` runs it against receipts the app itself produced (`tools/fixtures/receipts.json`, regenerated with `PILAH_FIXTURES=1 npx vitest run receipt.fixtures`), including text with non-ASCII characters, so the two implementations can't drift apart unnoticed.
+
 ### What this catches, and what it does not
 
 | Attack | Caught? |
@@ -57,6 +67,7 @@ An optional operator PIN (PBKDF2-SHA256, 210,000 iterations, salted) guards payo
 - Unit tests for the ledger, merge, receipts, nudges, reports, formatting and the detector's post-processing.
 - Property tests (fast-check): any order of backups, stale or repeated, across 2–3 phones, always converges to the same book, counts every deposit once, and still verifies.
 - A forgery test: rebuilding the chain's hashes after an edit is caught by the signatures.
+- Accessibility: axe-core reports no violations on any screen, at phone and desktop sizes.
 - Performance: verifying 10,000 entries takes about 1.7 s cold and 0.7 s warm on a laptop CPU (`PERF=1 npx vitest run perf`).
 
 ## The detector
