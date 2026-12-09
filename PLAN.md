@@ -1,7 +1,7 @@
 # Pilah: plan (Arbiter Hacks V1, Theme track "Rethinking Waste")
 
 Deadline: 21 Dec 2026, 12:00 WIB. Internal freeze: 19 Dec (2 days for video, write-up, fixes).
-Rubric (Theme): impact 35, technical execution 25, feasibility 20, presentation 20. Judge notes: research/JUDGES.md.
+Rubric (Theme): impact 35, technical execution 25, feasibility 20, presentation 20. Judge notes are kept locally.
 
 ## Problem (numbers must stay sourced)
 - All figures and quotes now live in research/IMPACT.md (checked 8 Dec 2026). Use only those; the earlier Databoks/KLHK figures were replaced.

@@ -79,4 +79,4 @@ Not checked: Griya Luhu and Simbanksampah (pages would not load). The comparison
 
 ## 7. If a unit answers
 
-An optional message for the team to send to one or two bank sampah from a personal account is in `DM_BANK_SAMPAH.md`. Any reply is quoted only with the sender's permission, and with the unit's name only if they agree.
+The team may message one or two bank sampah from a personal account. Any reply is quoted only with the sender's permission, and with the unit's name only if they agree.
