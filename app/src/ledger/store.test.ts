@@ -1,7 +1,8 @@
 import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import { append, exportLog, importLog, PilahDB, state, withdraw } from './store'
-import { hashEntry, verify, GENESIS, type Entry } from './ledger'
+import { hashEntry, makeEntry, verify, GENESIS, type Entry, type Payload } from './ledger'
+import { ALG, generateKey, signHash } from './sign'
 import { setLang } from '../i18n'
 
 setLang('id') // the messages below are asserted in Bahasa
@@ -43,6 +44,26 @@ describe('store', () => {
     const r = await importLog(forged, c)
     expect(r.added).toBe(0)
     expect(r.problems.length).toBeGreaterThan(0)
+  })
+
+  it('a file whose chain forks from this book is held back whole, never half-written or thrown as a storage error', async () => {
+    const k = await generateKey()
+    const line = async (names: string[]) => {
+      const out: Entry[] = []
+      const all: Payload[] = [{ type: 'device_key', device_id: 'hp-9', public_key: k.pub, alg: ALG }, ...names.map((name) => ({ type: 'member_add', member_id: name, name }) as Payload)]
+      for (const payload of all) {
+        const e = await makeEntry({ unit_id: 'u', device_id: 'hp-9', by: 'op', payload, last: out.at(-1) })
+        out.push({ ...e, sig: await signHash(k.privateKey, e.hash) })
+      }
+      return out
+    }
+    const b = fresh()
+    await b.entries.bulkAdd(await line(['A', 'B']))
+    // the same phone, restored from an old copy, recorded something else in the same slots and one more after
+    const r = await importLog({ format: 'pilah-ledger', version: 1, exported_at: new Date().toISOString(), entries: await line(['C', 'D', 'E']) }, b)
+    expect(r).toMatchObject({ added: 0, problems: [] })
+    expect(r.conflicts).toHaveLength(4) // its own key record differs too: new id, same slot
+    expect((await b.entries.toArray()).filter((e) => e.payload.type === 'member_add').map((e) => (e.payload as { name: string }).name).sort()).toEqual(['A', 'B'])
   })
 
   it('signs every entry, and a rewrite that rebuilds every hash is still caught', async () => {

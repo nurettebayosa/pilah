@@ -155,15 +155,29 @@ export async function verify(entries: Entry[]): Promise<ChainProblem[]> {
 
 export interface MergeResult { entries: Entry[]; added: number; conflicts: { id: string; ours: string; theirs: string }[] }
 
-/** Union of two logs by id. Same id with a different hash is a conflict and is never silently overwritten. */
+/**
+ * Union of two logs by id. Same id with a different hash is a conflict and is never silently overwritten.
+ * So is a different entry in a slot this book already holds (same phone, same sequence number): that phone's
+ * chain has forked, say a phone restored from an old backup and kept recording. Everything after the fork on
+ * that phone is held back too, because it links to a record this book does not have.
+ */
 export function merge(ours: Entry[], theirs: Entry[]): MergeResult {
   const map = new Map(ours.map((e) => [e.id, e]))
+  const slot = new Map(ours.map((e) => [`${e.device_id} ${e.seq}`, e]))
+  const forked = new Set<string>()
   const conflicts: MergeResult['conflicts'] = []
   let added = 0
-  for (const e of theirs) {
+  for (const e of [...theirs].sort((a, b) => a.device_id.localeCompare(b.device_id) || a.seq - b.seq)) {
     const have = map.get(e.id)
-    if (!have) { map.set(e.id, e); added++ }
-    else if (have.hash !== e.hash) conflicts.push({ id: e.id, ours: have.hash, theirs: e.hash })
+    if (have) {
+      if (have.hash !== e.hash) { conflicts.push({ id: e.id, ours: have.hash, theirs: e.hash }); forked.add(e.device_id) }
+      continue
+    }
+    const key = `${e.device_id} ${e.seq}`, other = slot.get(key)
+    if (other || forked.has(e.device_id)) {
+      conflicts.push({ id: e.id, ours: other?.hash ?? '', theirs: e.hash }); forked.add(e.device_id); continue
+    }
+    map.set(e.id, e); slot.set(key, e); added++
   }
   return { entries: order([...map.values()]), added, conflicts }
 }

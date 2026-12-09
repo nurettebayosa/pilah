@@ -11,3 +11,4 @@ research/*.pdf
 .impeccable/questions/*.log
 __pycache__/
 *.log
+research/video_wip/

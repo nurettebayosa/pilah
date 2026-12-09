@@ -26,6 +26,10 @@ function rng(seed: number) {
   return () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296 }
 }
 
+/** Fixed ids, so the demo book is the same record for record on every phone and two demo phones merge cleanly. */
+const demoId = (device: string, seq: number) =>
+  `00000000-0000-4000-8000-${[...device].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(16).padStart(8, '0').slice(-4)}${seq.toString(16).padStart(8, '0')}`
+
 /** Six months of demo activity ending this month. Nothing is dated in the future: days after `now` are skipped. */
 export async function demoEntries(endMonth = new Date().toISOString().slice(0, 7), months = 6, device_id = 'hp-demo', now = Date.now()): Promise<Entry[]> {
   const r = rng(20261208)
@@ -33,7 +37,7 @@ export async function demoEntries(endMonth = new Date().toISOString().slice(0, 7
   const key = await crypto.subtle.importKey('jwk', DEMO_KEY, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign'])
   const push = async (payload: Payload, ts: string) => {
     if (Date.parse(ts) > now) return // keep drawing random numbers so earlier months stay identical
-    const e = await makeEntry({ unit_id: 'unit-demo', device_id, by: 'Bu Ketua (demo)', payload, last: out.at(-1), ts })
+    const e = await makeEntry({ unit_id: 'unit-demo', device_id, by: 'Bu Ketua (demo)', payload, last: out.at(-1), ts, id: demoId(device_id, out.length + 1) })
     out.push({ ...e, sig: await signHash(key, e.hash) })
   }
   const prices = Object.fromEntries(taxonomy.ledger_categories.map((c) => [c.key, c.example_price]))

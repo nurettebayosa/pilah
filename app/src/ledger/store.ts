@@ -160,10 +160,13 @@ export async function importLog(file: ExportFile, d: PilahDB = db) {
   if (file?.format !== 'pilah-ledger' || !Array.isArray(file.entries)) throw new Error(t('Bukan file buku tabungan Pilah', 'Not a Pilah ledger file'))
   const problems = await verify(file.entries)
   if (problems.length) return { added: 0, conflicts: [], problems }
-  const ours = await allEntries(d)
-  const r = merge(ours, file.entries)
-  const known = new Set(ours.map((e) => e.id))
-  const fresh = r.entries.filter((e) => !known.has(e.id))
-  await d.entries.bulkAdd(fresh)
-  return { added: fresh.length, conflicts: r.conflicts, problems }
+  // One transaction: the merge is decided against the book as it is at this moment, and it lands whole or not at all.
+  return d.transaction('rw', d.entries, async () => {
+    const ours = await allEntries(d)
+    const r = merge(ours, file.entries)
+    const known = new Set(ours.map((e) => e.id))
+    const fresh = r.entries.filter((e) => !known.has(e.id))
+    await d.entries.bulkAdd(fresh)
+    return { added: fresh.length, conflicts: r.conflicts, problems }
+  })
 }

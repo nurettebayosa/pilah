@@ -92,6 +92,18 @@ describe('ledger', () => {
     expect(r.entries.find((e) => e.id === a[3].id)?.hash).toBe(a[3].hash)
   })
 
+  it('holds back a forked chain: a different entry in a slot already taken, and everything after it', async () => {
+    const a = await chain('hp-1', [prices, siti, deposit])
+    // the same phone restored from an old backup (up to seq 3) and kept recording: new ids at seq 4 and 5
+    const f4 = await makeEntry({ unit_id: U, device_id: 'hp-1', by: 'op', payload: { type: 'withdraw', member_id: 'm1', amount: 100 }, last: a[2] })
+    const f5 = await makeEntry({ unit_id: U, device_id: 'hp-1', by: 'op', payload: deposit, last: f4 })
+    const r = merge(a, [...a.slice(0, 3), f4, f5])
+    expect(r.added).toBe(0)
+    expect(r.conflicts.map((c) => c.id)).toEqual([f4.id, f5.id])
+    expect(r.entries).toEqual(a)
+    expect(await verify(r.entries)).toEqual([])
+  })
+
   it('rejects invalid payloads before they reach the chain', async () => {
     await expect(makeEntry({ unit_id: U, device_id: 'hp-1', by: 'op', payload: { ...deposit, lines: [{ category: 'botol_pet', grams: 1.5, price_per_kg: 4000 }] } as Payload }))
       .rejects.toThrow(/positive integer/)
