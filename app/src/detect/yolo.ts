@@ -61,6 +61,8 @@ export interface Detector {
   size: number
   /** WASM threads in use (1 when the page is not cross-origin isolated). */
   threads: number
+  /** Best-of-two ms per engine from the first-run probe, on devices that offer WebGPU. */
+  probe?: Record<string, number>
 }
 
 /** Loads the model once. `modelUrl` points at the exported .onnx in /public/models. */
@@ -77,15 +79,41 @@ export async function loadDetector(modelUrl: string, nc: number, size = 640, min
   // Threads need cross-origin isolation (set by the server); without it ORT falls back to one thread by itself.
   const threads = crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 2) : 1
   ort.env.wasm.numThreads = threads
+  const res = await fetch(modelUrl)
+  if (!res.ok) throw new Error(`model ${res.status}`)
+  const bytes = new Uint8Array(await res.arrayBuffer())
+  const open = (ep: string) => ort.InferenceSession.create(bytes, { executionProviders: [ep], graphOptimizationLevel: 'all' })
+  // Time one engine on a blank frame: one warm-up run (shader compilation, buffer set-up), then the best of two.
+  const time = async (s: ORT.InferenceSession) => {
+    const feeds = { [s.inputNames[0]]: new ort.Tensor('float32', new Float32Array(3 * size * size).fill(0.45), [1, 3, size, size]) }
+    await s.run(feeds)
+    let best = Infinity
+    for (let i = 0; i < 2; i++) { const t0 = performance.now(); await s.run(feeds); best = Math.min(best, performance.now() - t0) }
+    return best
+  }
+
+  // WebGPU is not always the faster engine. On a mid-range Android phone the int8 model took about 1.8 s a frame
+  // on WebGPU and a fraction of that on the CPU, so on a device with WebGPU both are timed once and the faster
+  // one is kept. The choice is remembered per device and model build, so the probe runs only the first time.
   let session: ORT.InferenceSession | undefined
   let backend = 'wasm'
-  const hasWebGPU = 'gpu' in navigator
-  for (const ep of hasWebGPU ? ['webgpu', 'wasm'] : ['wasm']) {
+  let probe: Record<string, number> | undefined
+  const key = `pilah-engine:${modelUrl}:${size}`
+  const saved = (() => { try { return JSON.parse(localStorage.getItem(key) ?? 'null') as { ep: string; probe: Record<string, number> } | null } catch { return null } })()
+  if (!('gpu' in navigator)) {
+    session = await open('wasm')
+  } else if (saved) {
+    probe = saved.probe
+    try { session = await open(saved.ep); backend = saved.ep } catch { session = await open('wasm'); backend = 'wasm' }
+  } else {
+    session = await open('wasm')
+    probe = { wasm: await time(session) }
     try {
-      session = await ort.InferenceSession.create(modelUrl, { executionProviders: [ep], graphOptimizationLevel: 'all' })
-      backend = ep
-      break
-    } catch { /* try the next provider */ }
+      const gpu = await open('webgpu')
+      probe.webgpu = await time(gpu)
+      if (probe.webgpu < probe.wasm) { await session.release(); session = gpu; backend = 'webgpu' } else await gpu.release()
+    } catch (e) { console.warn('WebGPU not used:', e) /* no usable adapter: stay on the CPU */ }
+    try { localStorage.setItem(key, JSON.stringify({ ep: backend, probe })) } catch { /* private mode */ }
   }
   if (!session) throw new Error('Model gagal dimuat')
   const canvas = new OffscreenCanvas(size, size)
@@ -93,7 +121,7 @@ export async function loadDetector(modelUrl: string, nc: number, size = 640, min
   const input = new Float32Array(3 * size * size)
 
   return {
-    backend, size, threads,
+    backend, size, threads, probe,
     async detect(src, srcW, srcH) {
       const t0 = performance.now()
       const lb = letterbox(srcW, srcH, size)

@@ -6,7 +6,7 @@ import { Button } from '../ui/ui'
 
 const WARMUP = 3, RUNS = 15
 
-interface Result { median: number; fastest: number; backend: string; threads: number; size: number; device: string }
+interface Result { median: number; fastest: number; backend: string; threads: number; size: number; device: string; probe?: Record<string, number> }
 
 /** The phone's model name where the browser will say it (Chrome on Android), else the platform. */
 async function deviceName(): Promise<string> {
@@ -48,7 +48,7 @@ export function Benchmark() {
         times.push((await det.detect(frame, 1280, 960)).ms)
         await new Promise((r) => setTimeout(r, 30)) // let the page paint between runs
       }
-      setState({ phase: 'done', result: { median: median(times), fastest: Math.min(...times), backend: det.backend, threads: det.threads, size: det.size, device } })
+      setState({ phase: 'done', result: { median: median(times), fastest: Math.min(...times), backend: det.backend, threads: det.threads, size: det.size, device, probe: det.probe } })
     } catch {
       setState({ phase: 'error' })
     }
@@ -56,7 +56,7 @@ export function Benchmark() {
 
   const r = state.result
   const engine = r && (r.backend === 'webgpu' ? 'WebGPU' : t(`CPU, ${r.threads} utas`, `CPU, ${r.threads} thread${r.threads === 1 ? '' : 's'}`))
-  const line = r && `Pilah detector ${r.size}px: ${Math.round(r.median)} ms median, ${Math.round(r.fastest)} ms fastest (${RUNS} runs, ${r.backend === 'webgpu' ? 'WebGPU' : `WASM ${r.threads} threads`}) on ${r.device}`
+  const line = r && `Pilah detector ${r.size}px: ${Math.round(r.median)} ms median, ${Math.round(r.fastest)} ms fastest (${RUNS} runs, ${r.backend === 'webgpu' ? 'WebGPU' : `WASM ${r.threads} threads`}) on ${r.device}${r.probe?.webgpu !== undefined ? `; first-load probe: CPU ${Math.round(r.probe.wasm)} ms, WebGPU ${Math.round(r.probe.webgpu)} ms` : ''}`
   const copy = async () => { if (line) { await navigator.clipboard?.writeText(line); setCopied(true) } }
 
   return (
@@ -70,6 +70,9 @@ export function Benchmark() {
           <div><dt>{t('Mesin', 'Engine')}</dt><dd className="num">{engine}<span className="figs-note figs-note-plain">{r.size} px</span></dd></div>
         </dl>
       )}
+      {r?.probe?.webgpu !== undefined && <p className="block-help bench-device">{t(
+        `Saat pertama dibuka, Pilah mencoba kedua mesin di HP ini: CPU ${Math.round(r.probe.wasm)} ms, WebGPU ${Math.round(r.probe.webgpu)} ms. Yang lebih cepat dipakai.`,
+        `On first load Pilah tried both engines on this device: CPU ${Math.round(r.probe.wasm)} ms, WebGPU ${Math.round(r.probe.webgpu)} ms. It uses the faster one.`)}</p>}
       {r?.device && <p className="block-help bench-device">{t(`Diukur di ${r.device}`, `Measured on ${r.device}`)}</p>}
       {state.phase === 'error' && <p className="block-help is-warn" role="alert">{t('Model tidak bisa dimuat. Periksa internet lalu coba lagi.', 'The model could not be loaded. Check the connection and try again.')}</p>}
       <div className="bench-actions">
