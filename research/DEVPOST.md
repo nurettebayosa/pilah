@@ -71,5 +71,6 @@ That the hard part of a ledger isn't the hashing, it's being precise about who c
 ## Try it
 
 - App: https://pilah-iota.vercel.app. Tap "Explore with demo data", then Reports → Ledger & backup for the tamper lab, and "How Pilah works" → Measure speed to time the detector on your own phone.
+- Video: https://youtu.be/A7gWgoIZYCA
 - Code: https://github.com/nurettebayosa/pilah
 - Sources: research/IMPACT.md
