@@ -71,6 +71,7 @@ An optional operator PIN (PBKDF2-SHA256, 210,000 iterations, salted) guards payo
 - Unit tests for the ledger, merge, receipts, nudges, reports, formatting and the detector's post-processing.
 - Property tests (fast-check): any order of backups, stale or repeated, across 2–3 phones, always converges to the same book, counts every deposit once, and still verifies.
 - A forgery test: rebuilding the chain's hashes after an edit is caught by the signatures.
+- A fork test: a phone restored from an old copy that records again cannot slip its forked chain into another book; the merge holds it back whole, in one transaction.
 - Accessibility: axe-core reports no violations on any screen, at phone and desktop sizes.
 - Lighthouse on the live site, mobile profile (throttled 4G, slowed CPU): Performance 96, Accessibility 100, Best Practices 100, SEO 100; first paint 1.7 s, layout shift 0.03.
 - Performance: verifying 10,000 entries takes about 1.7 s cold and 0.7 s warm on a laptop CPU (`PERF=1 npx vitest run perf`).
