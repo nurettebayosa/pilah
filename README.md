@@ -100,7 +100,7 @@ Measured on the held-out test split (150 photos never used for training or for p
 
 The int8 file is 4.4 MB (3.6 MB over the wire); the float one is 10.6 MB.
 
-A bigger input bought nothing, so the app uses 416 px; int8 costs 0.8 points and saves 6 MB of a prepaid data plan. In the browser, with the page cross-origin isolated so the runtime can use several cores, a photo takes about 130 ms on a laptop. Phone latency: {PHONE_MS} ms on {PHONE}.
+A bigger input bought nothing, so the app uses 416 px; int8 costs 0.8 points and saves 6 MB of a prepaid data plan. In the browser, with the page cross-origin isolated so the runtime can use several cores, a photo takes about 130 ms on a laptop. Phone latency: {PHONE_MS} ms on {PHONE}. You don't have to take that on trust: "How Pilah works" → **Measure speed** runs the shipped model 15 times on whatever device opens it and reports the median, the engine (WebGPU, or the CPU and its thread count) and the device.
 
 These numbers are for the checkpoint after epoch 19 of 60, the one live now; training continues and the table will be updated with the final one.
 

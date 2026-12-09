@@ -606,3 +606,10 @@ button.book-row:hover { background: var(--carbon-tint); }
 .cara .figs dd { white-space: nowrap; }
 .cara-sub { margin: var(--s5) 0 var(--s2); font-size: var(--t-md); }
 .cara .data th[scope=row] { white-space: normal; min-inline-size: 9rem; }
+.bench { margin-top: var(--s6); }
+.bench .figs { margin-top: var(--s3); }
+.bench .figs { grid-template-columns: minmax(0, 1fr); }
+.bench-device { margin-top: var(--s2); overflow-wrap: anywhere; }
+@media (min-width: 840px) { .bench .figs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.bench-actions { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s4); }
+.block-help.is-warn { color: var(--warn); }

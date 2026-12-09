@@ -1,12 +1,12 @@
 import { Camera, CameraOff, ImageUp, MessageCircleQuestion, Pause, Play, PlusCircle } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { categoryLabel } from '../app/context'
-import { loadDetector, type Box, type Detector } from '../detect/yolo'
+import { modelCard, sharedDetector } from '../detect/shared'
+import type { Box, Detector } from '../detect/yolo'
 import taxonomy from '../taxonomy.json'
 import { Button, Chip } from '../ui/ui'
 import { getLang, t } from '../i18n'
 
-const MODEL_URL = '/models/pilah-yolo11n.onnx'
 const CLASSES = taxonomy.detector_classes
 const isReject = (cls: number) => CLASSES[cls]?.ledger === 'residu'
 
@@ -30,26 +30,14 @@ export default function Scan() {
   const [frame, setFrame] = useState<{ w: number; h: number } | null>(null)
   const [ask, setAsk] = useState<{ busy: boolean; items?: AskItem[]; note?: string; error?: string }>({ busy: false })
 
-  // The model ships as two static files: the .onnx and its card (.json), written together by tools/evaluate.py.
-  // The card is checked first: it is tiny, it is cached for offline use, and it says which input size and build
-  // to load. The dev server answers unknown paths with index.html, so a missing card shows up as HTML.
-  const card = useRef<{ imgsz?: number; sha256?: string }>({})
   useEffect(() => {
     let alive = true
-    fetch(MODEL_URL.replace(/\.onnx$/, '.json'))
-      .then(async (r) => {
-        if (!r.ok || (r.headers.get('content-type') ?? '').includes('text/html')) throw new Error('no model card')
-        card.current = await r.json()
-        if (alive) setModel('loading')
-      })
-      .catch(() => alive && setModel('missing'))
+    modelCard().then((c) => alive && setModel(c ? 'loading' : 'missing'))
     return () => { alive = false }
   }, [])
   useEffect(() => {
     if (model !== 'loading') return
-    const { imgsz = 640, sha256 } = card.current
-    loadDetector(sha256 ? `${MODEL_URL}?v=${sha256.slice(0, 12)}` : MODEL_URL, CLASSES.length, imgsz)
-      .then((d) => { detector.current = d; setBackend(d.backend); setModel('ready') }).catch(() => setModel('error'))
+    sharedDetector().then((d) => { detector.current = d; setBackend(d.backend); setModel('ready') }).catch(() => setModel('error'))
   }, [model])
 
   const stop = useCallback(() => {

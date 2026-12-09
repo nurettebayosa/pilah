@@ -59,6 +59,8 @@ export interface Detector {
   detect(src: CanvasImageSource & { width?: number; height?: number }, srcW: number, srcH: number): Promise<{ boxes: Box[]; ms: number }>
   backend: string
   size: number
+  /** WASM threads in use (1 when the page is not cross-origin isolated). */
+  threads: number
 }
 
 /** Loads the model once. `modelUrl` points at the exported .onnx in /public/models. */
@@ -73,7 +75,8 @@ export async function loadDetector(modelUrl: string, nc: number, size = 640, min
     wasm: '/ort/ort-wasm-simd-threaded.jsep.wasm',
   }
   // Threads need cross-origin isolation (set by the server); without it ORT falls back to one thread by itself.
-  ort.env.wasm.numThreads = crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 2) : 1
+  const threads = crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 2) : 1
+  ort.env.wasm.numThreads = threads
   let session: ORT.InferenceSession | undefined
   let backend = 'wasm'
   const hasWebGPU = 'gpu' in navigator
@@ -90,7 +93,7 @@ export async function loadDetector(modelUrl: string, nc: number, size = 640, min
   const input = new Float32Array(3 * size * size)
 
   return {
-    backend, size,
+    backend, size, threads,
     async detect(src, srcW, srcH) {
       const t0 = performance.now()
       const lb = letterbox(srcW, srcH, size)

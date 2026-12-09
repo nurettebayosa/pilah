@@ -5,6 +5,7 @@ import { t } from '../i18n'
 import { verify } from '../ledger/ledger'
 import { fingerprint } from '../ledger/sign'
 import { deviceKeys } from '../ledger/store'
+import { Benchmark } from './Benchmark'
 
 /** Written by tools/evaluate.py next to the exported model. Missing until the detector ships. */
 interface ModelCard {
@@ -130,7 +131,7 @@ export default function CaraKerja() {
           : card === null
             ? <p className="block-help">{t('Model deteksi sedang dilatih dan belum ada di versi ini. Angka uji (AP per jenis, ukuran, kecepatan di HP murah) muncul di sini begitu model dipasang.',
                 'The detector is still training and is not in this build. Test numbers (AP per class, size, speed on a cheap phone) appear here once it ships.')}</p>
-            : <ModelCardView card={card} />}
+            : <><ModelCardView card={card} /><Benchmark /></>}
       </section>
     </div>
   )
