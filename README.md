@@ -96,32 +96,32 @@ Measured on the held-out test split (150 photos never used for training or for p
 
 | Input | mAP@50, float | mAP@50, int8 | int8 time per frame, one laptop core |
 |---|---|---|---|
-| **416 px (shipped)** | 20.3% | **19.5%** | **81 ms** |
-| 640 px | 20.1% | 19.9% | 184 ms |
+| **416 px (shipped)** | 16.8% | **18.0%** | **77 ms** |
+| 640 px | 19.8% | 19.4% | 180 ms |
 
 The int8 file is 4.4 MB (3.6 MB over the wire); the float one is 10.6 MB.
 
-A bigger input bought nothing, so the app uses 416 px; int8 costs 0.8 points and saves 6 MB of a prepaid data plan. In the browser, with the page cross-origin isolated so the runtime can use several cores, a photo takes about 130 ms on a laptop. Phone latency: {PHONE_MS} ms on {PHONE}. WebGPU is not always the faster engine: on a Motorola Edge 60 Fusion the int8 model took 1.8 s a frame on WebGPU, because some of its quantized operators are not supported there and run on the CPU, so every frame crosses between the two. On a laptop it was 1,255 ms on WebGPU against 167 ms on the CPU. So on a device that offers WebGPU, Pilah times both engines once on first load, keeps the faster one and remembers the choice for that model build. You don't have to take any of this on trust: "How Pilah works" → **Measure speed** runs the shipped model 15 times on whatever device opens it and reports the median, the engine (WebGPU, or the CPU and its thread count) and the device.
+640 px finds 1.4 points more at 2.3 times the time per frame, so the app uses 416 px: on a cheap phone the wait matters more. int8 cost nothing measurable here (it scored a little above float, within the noise of 150 photos) and saves 6 MB of a prepaid data plan. In the browser, with the page cross-origin isolated so the runtime can use several cores, a photo takes about 130 ms on a laptop. Phone latency: {PHONE_MS} ms on {PHONE}. WebGPU is not always the faster engine: on a Motorola Edge 60 Fusion the int8 model took 1.8 s a frame on WebGPU, because some of its quantized operators are not supported there and run on the CPU, so every frame crosses between the two. On a laptop it was 1,255 ms on WebGPU against 167 ms on the CPU. So on a device that offers WebGPU, Pilah times both engines once on first load, keeps the faster one and remembers the choice for that model build. You don't have to take any of this on trust: "How Pilah works" → **Measure speed** runs the shipped model 15 times on whatever device opens it and reports the median, the engine (WebGPU, or the CPU and its thread count) and the device.
 
-These numbers are for the checkpoint after epoch 19 of 60, the one live now; training continues and the table will be updated with the final one.
+These numbers are for the checkpoint after epoch 26 of 60, the best on the validation split so far and the one live now. Training continues; the final checkpoint replaces it only if it does better on validation, and the table will be updated. An earlier checkpoint (epoch 19) scored 19.5% on this test split: the two are within the noise of 150 photos, and picking between them on test scores would leak the test set into the choice, so the validation split decides. Epoch 26 is better at the two classes a waste bank sees most, cans and plastic bottles.
 
 <details><summary>AP@50 per class</summary>
 
 | Class | AP@50 | Test boxes |
 |---|---|---|
-| Can / metal | 44.4% | 33 |
-| Plastic bottle | 37.1% | 27 |
-| Styrofoam | 33.1% | 8 |
-| Plastic cup | 20.1% | 15 |
-| Plastic bag / film | 19.6% | 40 |
-| Glass | 17.5% | 14 |
-| Sachet / multilayer pack | 17.5% | 27 |
-| Other plastic (tubs, straws, cutlery) | 16.4% | 58 |
-| Paper / cardboard | 15.4% | 27 |
-| Paper cup / tissue | 14.4% | 11 |
-| Drink carton (milk/juice) | 10.2% | 9 |
-| Plastic cap | 7.8% | 29 |
-| Cigarette butt | 0.4% | 70 |
+| Can / metal | 48.2% | 33 |
+| Plastic bottle | 42.5% | 27 |
+| Plastic bag / film | 26.6% | 40 |
+| Paper cup / tissue | 16.3% | 11 |
+| Glass | 14.2% | 14 |
+| Drink carton (milk/juice) | 13.6% | 9 |
+| Sachet / multilayer pack | 12.9% | 27 |
+| Paper / cardboard | 12.7% | 27 |
+| Plastic cup | 12.6% | 15 |
+| Plastic cap | 12.3% | 29 |
+| Other plastic (tubs, straws, cutlery) | 11.6% | 58 |
+| Styrofoam | 8.5% | 8 |
+| Cigarette butt | 2.1% | 70 |
 
 </details>
 
