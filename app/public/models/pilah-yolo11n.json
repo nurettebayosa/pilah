@@ -1,105 +1,105 @@
 {
- "model": "YOLO11n, 416×416, int8",
+ "model": "YOLO11n, 512×512, int8",
  "precision": "int8 (static QDQ, per-channel; first layer and head in float)",
- "map50_fp32": 0.1678,
- "imgsz": 416,
+ "map50_fp32": 0.2388,
+ "imgsz": 512,
  "classes": 13,
  "train_images": 1200,
  "test_images": 150,
- "map50": 0.1802,
- "map50_95": 0.1343,
- "size_mb": 4.41,
- "sha256": "6b1841e3b68ebf5e3eb052a4d852b8a2d73dd3e94adbdbc3b0f907598e779fe7",
+ "map50": 0.2384,
+ "map50_95": 0.1805,
+ "size_mb": 4.44,
+ "sha256": "79f4f4bc4cadffcdc71b44ef981440e98c26a315deb8200bfc1160e577c64d8f",
  "per_class": [
   {
    "key": "botol_plastik",
    "label_en": "Plastic bottle",
    "label_id": "Botol plastik",
-   "ap50": 0.4248,
+   "ap50": 0.4608,
    "instances": 27
   },
   {
    "key": "gelas_plastik",
    "label_en": "Plastic cup",
    "label_id": "Gelas plastik",
-   "ap50": 0.1261,
+   "ap50": 0.1947,
    "instances": 15
   },
   {
    "key": "tutup_plastik",
    "label_en": "Plastic cap",
    "label_id": "Tutup plastik",
-   "ap50": 0.1233,
+   "ap50": 0.1768,
    "instances": 29
   },
   {
    "key": "logam",
    "label_en": "Can / metal",
    "label_id": "Kaleng / logam",
-   "ap50": 0.482,
+   "ap50": 0.5739,
    "instances": 33
   },
   {
    "key": "kaca",
    "label_en": "Glass",
    "label_id": "Kaca",
-   "ap50": 0.1425,
+   "ap50": 0.2789,
    "instances": 14
   },
   {
    "key": "kertas_kardus",
    "label_en": "Paper / cardboard",
    "label_id": "Kertas / kardus",
-   "ap50": 0.127,
+   "ap50": 0.1143,
    "instances": 27
   },
   {
    "key": "karton_kemasan",
    "label_en": "Drink carton (milk/juice)",
    "label_id": "Karton kemasan (susu/jus)",
-   "ap50": 0.1359,
+   "ap50": 0.3165,
    "instances": 9
   },
   {
    "key": "plastik_film",
    "label_en": "Plastic bag / film",
    "label_id": "Kresek / plastik film",
-   "ap50": 0.2656,
+   "ap50": 0.302,
    "instances": 40
   },
   {
    "key": "sachet",
    "label_en": "Sachet / multilayer pack",
    "label_id": "Sachet / kemasan berlapis",
-   "ap50": 0.1288,
+   "ap50": 0.1488,
    "instances": 27
   },
   {
    "key": "styrofoam",
    "label_en": "Styrofoam",
    "label_id": "Styrofoam",
-   "ap50": 0.0854,
+   "ap50": 0.1928,
    "instances": 8
   },
   {
    "key": "puntung",
    "label_en": "Cigarette butt",
    "label_id": "Puntung rokok",
-   "ap50": 0.0213,
+   "ap50": 0.025,
    "instances": 70
   },
   {
    "key": "plastik_lain",
    "label_en": "Other plastic (tubs, straws, cutlery)",
    "label_id": "Plastik lain (wadah, sedotan, alat makan)",
-   "ap50": 0.1161,
+   "ap50": 0.119,
    "instances": 58
   },
   {
    "key": "kertas_berlapis",
    "label_en": "Paper cup / tissue",
    "label_id": "Gelas kertas / tisu",
-   "ap50": 0.1633,
+   "ap50": 0.196,
    "instances": 11
   }
  ],
@@ -108,39 +108,39 @@
    "key": "botol_plastik",
    "label_en": "Plastic bottle",
    "label_id": "Botol plastik",
-   "found": 0.556,
+   "found": 0.407,
    "missed": 0.111,
    "mistaken_for": {
     "key": "plastik_film",
     "label_en": "Plastic bag / film",
     "label_id": "Kresek / plastik film",
-    "share": 0.111
+    "share": 0.185
    }
   },
   {
    "key": "gelas_plastik",
    "label_en": "Plastic cup",
    "label_id": "Gelas plastik",
-   "found": 0.067,
-   "missed": 0.067,
+   "found": 0.133,
+   "missed": 0.133,
    "mistaken_for": {
-    "key": "plastik_film",
-    "label_en": "Plastic bag / film",
-    "label_id": "Kresek / plastik film",
-    "share": 0.267
+    "key": "botol_plastik",
+    "label_en": "Plastic bottle",
+    "label_id": "Botol plastik",
+    "share": 0.2
    }
   },
   {
    "key": "tutup_plastik",
    "label_en": "Plastic cap",
    "label_id": "Tutup plastik",
-   "found": 0.207,
-   "missed": 0.345,
+   "found": 0.138,
+   "missed": 0.276,
    "mistaken_for": {
-    "key": "botol_plastik",
-    "label_en": "Plastic bottle",
-    "label_id": "Botol plastik",
-    "share": 0.103
+    "key": "logam",
+    "label_en": "Can / metal",
+    "label_id": "Kaleng / logam",
+    "share": 0.276
    }
   },
   {
@@ -148,7 +148,7 @@
    "label_en": "Can / metal",
    "label_id": "Kaleng / logam",
    "found": 0.606,
-   "missed": 0.152,
+   "missed": 0.121,
    "mistaken_for": {
     "key": "sachet",
     "label_en": "Sachet / multilayer pack",
@@ -160,12 +160,12 @@
    "key": "kaca",
    "label_en": "Glass",
    "label_id": "Kaca",
-   "found": 0.143,
+   "found": 0.357,
    "missed": 0.214,
    "mistaken_for": {
-    "key": "plastik_lain",
-    "label_en": "Other plastic (tubs, straws, cutlery)",
-    "label_id": "Plastik lain (wadah, sedotan, alat makan)",
+    "key": "kertas_kardus",
+    "label_en": "Paper / cardboard",
+    "label_id": "Kertas / kardus",
     "share": 0.143
    }
   },
@@ -173,59 +173,59 @@
    "key": "kertas_kardus",
    "label_en": "Paper / cardboard",
    "label_id": "Kertas / kardus",
-   "found": 0.222,
-   "missed": 0.037,
+   "found": 0.259,
+   "missed": 0.185,
    "mistaken_for": {
-    "key": "styrofoam",
-    "label_en": "Styrofoam",
-    "label_id": "Styrofoam",
-    "share": 0.148
+    "key": "sachet",
+    "label_en": "Sachet / multilayer pack",
+    "label_id": "Sachet / kemasan berlapis",
+    "share": 0.111
    }
   },
   {
    "key": "karton_kemasan",
    "label_en": "Drink carton (milk/juice)",
    "label_id": "Karton kemasan (susu/jus)",
-   "found": 0.0,
-   "missed": 0.0,
+   "found": 0.222,
+   "missed": 0.111,
    "mistaken_for": {
-    "key": "kertas_kardus",
-    "label_en": "Paper / cardboard",
-    "label_id": "Kertas / kardus",
-    "share": 0.444
+    "key": "sachet",
+    "label_en": "Sachet / multilayer pack",
+    "label_id": "Sachet / kemasan berlapis",
+    "share": 0.222
    }
   },
   {
    "key": "plastik_film",
    "label_en": "Plastic bag / film",
    "label_id": "Kresek / plastik film",
-   "found": 0.375,
+   "found": 0.425,
    "missed": 0.2,
    "mistaken_for": {
-    "key": "kertas_kardus",
-    "label_en": "Paper / cardboard",
-    "label_id": "Kertas / kardus",
-    "share": 0.15
+    "key": "plastik_lain",
+    "label_en": "Other plastic (tubs, straws, cutlery)",
+    "label_id": "Plastik lain (wadah, sedotan, alat makan)",
+    "share": 0.125
    }
   },
   {
    "key": "sachet",
    "label_en": "Sachet / multilayer pack",
    "label_id": "Sachet / kemasan berlapis",
-   "found": 0.259,
-   "missed": 0.148,
+   "found": 0.185,
+   "missed": 0.185,
    "mistaken_for": {
     "key": "kertas_kardus",
     "label_en": "Paper / cardboard",
     "label_id": "Kertas / kardus",
-    "share": 0.185
+    "share": 0.111
    }
   },
   {
    "key": "styrofoam",
    "label_en": "Styrofoam",
    "label_id": "Styrofoam",
-   "found": 0.25,
+   "found": 0.375,
    "missed": 0.125,
    "mistaken_for": {
     "key": "kertas_kardus",
@@ -238,43 +238,43 @@
    "key": "puntung",
    "label_en": "Cigarette butt",
    "label_id": "Puntung rokok",
-   "found": 0.2,
-   "missed": 0.743,
+   "found": 0.3,
+   "missed": 0.643,
    "mistaken_for": null
   },
   {
    "key": "plastik_lain",
    "label_en": "Other plastic (tubs, straws, cutlery)",
    "label_id": "Plastik lain (wadah, sedotan, alat makan)",
-   "found": 0.155,
-   "missed": 0.414,
+   "found": 0.328,
+   "missed": 0.397,
    "mistaken_for": {
-    "key": "puntung",
-    "label_en": "Cigarette butt",
-    "label_id": "Puntung rokok",
-    "share": 0.069
+    "key": "plastik_film",
+    "label_en": "Plastic bag / film",
+    "label_id": "Kresek / plastik film",
+    "share": 0.052
    }
   },
   {
    "key": "kertas_berlapis",
    "label_en": "Paper cup / tissue",
    "label_id": "Gelas kertas / tisu",
-   "found": 0.0,
-   "missed": 0.0,
+   "found": 0.182,
+   "missed": 0.091,
    "mistaken_for": {
-    "key": "sachet",
-    "label_en": "Sachet / multilayer pack",
-    "label_id": "Sachet / kemasan berlapis",
-    "share": 0.182
+    "key": "plastik_film",
+    "label_en": "Plastic bag / film",
+    "label_id": "Kresek / plastik film",
+    "share": 0.273
    }
   }
  ],
  "latency_ms": [
   {
    "device": "laptop CPU, 1 thread",
-   "ms": 77
+   "ms": 106
   }
  ],
  "dataset": "TACO (tacodataset.org), annotations CC BY 4.0, regrouped into bank sampah classes",
- "checkpoint": "runs/v1/weights/best.pt (epoch 26 of 60), chosen on the validation split"
+ "checkpoint": "runs/v1/weights/best.pt, chosen on the validation split"
 }

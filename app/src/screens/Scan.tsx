@@ -92,15 +92,21 @@ export default function Scan() {
     const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' })
     setFrame({ w: bmp.width, h: bmp.height })
     photo.current = bmp
+    setBoxes([]); setMs(null)
     setPhotoUrl((old) => { if (old) URL.revokeObjectURL(old); return URL.createObjectURL(f) })
-    if (detector.current) {
-      const r = await detector.current.detect(bmp, bmp.width, bmp.height)
-      setBoxes(r.boxes); setMs(r.ms)
-    } else setBoxes([])
   }
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
   const photo = useRef<ImageBitmap | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+
+  // A photo picked while the model is still downloading (the first visit) is detected as soon as it is ready.
+  useEffect(() => {
+    const bmp = photo.current
+    if (live || !photoUrl || !bmp || model !== 'ready' || !detector.current) return
+    let alive = true
+    detector.current.detect(bmp, bmp.width, bmp.height).then((r) => { if (alive) { setBoxes(r.boxes); setMs(r.ms) } })
+    return () => { alive = false }
+  }, [photoUrl, model, live])
 
   const askPilah = async () => {
     setAsk({ busy: true })

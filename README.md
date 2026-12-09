@@ -92,18 +92,19 @@ A pilot would take one or two units for three months and track one number: each 
 
 YOLO11n fine-tuned on [TACO](http://tacodataset.org) (annotations CC BY 4.0), with TACO's categories regrouped into 13 bank sampah classes. It runs in the browser with onnxruntime-web. The runtime and the model are cached the first time Scan is opened, not up front, so a unit on a data plan only downloads them if it uses the camera.
 
-Measured on the held-out test split (150 photos never used for training or for picking the checkpoint) by `python tools/evaluate.py v1 416 int8`, which also writes the model card the app shows on "How Pilah works":
+Measured on the held-out test split (150 photos never used for training or for picking the checkpoint) by `python tools/evaluate.py v1 512 int8`, which also writes the model card the app shows on "How Pilah works":
 
-| Input | mAP@50, float | mAP@50, int8 | int8 time per frame, one laptop core |
-|---|---|---|---|
-| **416 px (shipped)** | 16.8% | **18.0%** | **77 ms** |
-| 640 px | 19.8% | 19.4% | 180 ms |
+| Input | mAP@50 on validation (picks the size) | mAP@50 on test, float | mAP@50 on test, int8 | int8 time per frame, one laptop core |
+|---|---|---|---|---|
+| 416 px | 26.2% | 20.0% | 19.4% | 81 ms |
+| **512 px (shipped)** | 28.8% | 23.9% | **23.8%** | **106 ms** |
+| 640 px | 29.1% | 25.7% | 27.0% | 181 ms |
 
 The int8 file is 4.4 MB (3.6 MB over the wire); the float one is 10.6 MB.
 
-640 px finds 1.4 points more at 2.3 times the time per frame, so the app uses 416 px: on a cheap phone the wait matters more. int8 cost nothing measurable here (it scored a little above float, within the noise of 150 photos) and saves 6 MB of a prepaid data plan. In the browser, with the page cross-origin isolated so the runtime can use several cores, a photo takes about 130 ms on a laptop. Phone latency: {PHONE_MS} ms on {PHONE}. WebGPU is not always the faster engine: on a Motorola Edge 60 Fusion the int8 model took 1.8 s a frame on WebGPU, because some of its quantized operators are not supported there and run on the CPU, so every frame crosses between the two. On a laptop it was 1,255 ms on WebGPU against 167 ms on the CPU. So on a device that offers WebGPU, Pilah times both engines once on first load, keeps the faster one and remembers the choice for that model build. You don't have to take any of this on trust: "How Pilah works" → **Measure speed** runs the shipped model 15 times on whatever device opens it and reports the median, the engine (WebGPU, or the CPU and its thread count) and the device.
+The model was trained at 640 px. The input size is picked on the validation split, like the checkpoint: 512 px scores within 0.3 points of 640 there at 1.3 times the time of 416 instead of 2.2, so the app uses 512; on a cheap phone the wait matters. int8 cost nothing measurable here (within the noise of 150 photos) and saves 6 MB of a prepaid data plan. In the browser, with the page cross-origin isolated so the runtime can use several cores, a frame takes about 160 ms on a laptop. WebGPU is not always the faster engine: on a Motorola Edge 60 Fusion the int8 model took 1.8 s a frame on WebGPU, because some of its quantized operators are not supported there and run on the CPU, so every frame crosses between the two. On a laptop it was 1,255 ms on WebGPU against 167 ms on the CPU. So on a device that offers WebGPU, Pilah times both engines once on first load, keeps the faster one and remembers the choice for that model build. You don't have to take any of this on trust: "How Pilah works" → **Measure speed** runs the shipped model 15 times on whatever device opens it and reports the median, the engine (WebGPU, or the CPU and its thread count) and the device.
 
-These numbers are for the checkpoint after epoch 26 of 60, the best on the validation split so far and the one live now. Training continues; the final checkpoint replaces it only if it does better on validation, and the table will be updated. An earlier checkpoint (epoch 19) scored 19.5% on this test split: the two are within the noise of 150 photos, and picking between them on test scores would leak the test set into the choice, so the validation split decides. Epoch 26 is better at the two classes a waste bank sees most, cans and plastic bottles.
+These numbers are for the checkpoint after epoch 45 of 60, the best on the validation split (mAP@50 28.9% at 640 px); training ran to 60 epochs and later ones did not beat it. Picking checkpoints or input sizes on test scores would leak the test set into the choice, so the validation split decides both and the test split is only reported. Cans (57% AP) and plastic bottles (46%), the two classes a waste bank sees most, work best.
 
 <details><summary>AP@50 per class</summary>
 
