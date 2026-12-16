@@ -165,6 +165,11 @@ function ModelCardView({ card }: { card: ModelCard }) {
         </ul>
         <p className="block-help">{t('Karena itu Pilah tidak pernah mengisi berat sendiri: deteksi hanya menyarankan jenis, petugas yang memutuskan dan menimbang.', 'That is why Pilah never fills in a weight on its own: detection only suggests a type; the operator decides and weighs.')}</p>
       </>}
+      <h3 className="cara-sub">{t('Kredit dan lisensi', 'Credits and licences')}</h3>
+      <ul className="cek-list">
+        <li>{t('Detektor: YOLO11n dari Ultralytics (AGPL-3.0), dilatih ulang dengan dataset ', 'Detector: YOLO11n by Ultralytics (AGPL-3.0), fine-tuned on the ')}<a href="http://tacodataset.org" target="_blank" rel="noopener noreferrer">TACO</a>{t(' (Proença & Simões, anotasi CC BY 4.0).', ' dataset (Proença & Simões, annotations CC BY 4.0).')}</li>
+        <li>{t('Kode sumber Pilah (AGPL-3.0): ', 'Pilah source code (AGPL-3.0): ')}<a href="https://github.com/nurettebayosa/pilah" target="_blank" rel="noopener noreferrer">github.com/nurettebayosa/pilah</a></li>
+      </ul>
     </>
   )
 }

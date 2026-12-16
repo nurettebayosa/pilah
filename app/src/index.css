@@ -42,7 +42,7 @@
   --carbon-tint: #e8eaf6;    /* selected rows, 9.4:1 with carbon */
   --numerator: #b8241c;      /* serial numbers and destructive only, 6.2:1 on paper; white on it 6.35:1 */
   --numerator-tint: #fbe9e7;
-  --ok: #1d7a4e;             /* 5.2:1 on paper */
+  --ok: #17673f;             /* 6.7:1 on paper, 5.4:1 on pink, 5.75:1 on carbon-tint */
   --ok-tint: #e6f2ec;
   --warn: #8a5a00;           /* 5.8:1 on paper */
   --warn-tint: #fdf3d8;

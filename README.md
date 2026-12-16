@@ -106,23 +106,23 @@ The model was trained at 640 px. The input size is picked on the validation spli
 
 These numbers are for the checkpoint after epoch 45 of 60, the best on the validation split (mAP@50 28.9% at 640 px); training ran to 60 epochs and later ones did not beat it. Picking checkpoints or input sizes on test scores would leak the test set into the choice, so the validation split decides both and the test split is only reported. Cans (57% AP) and plastic bottles (46%), the two classes a waste bank sees most, work best.
 
-<details><summary>AP@50 per class</summary>
+<details><summary>AP@50 per class (from the shipped model card, app/public/models/pilah-yolo11n.json)</summary>
 
 | Class | AP@50 | Test boxes |
 |---|---|---|
-| Can / metal | 48.2% | 33 |
-| Plastic bottle | 42.5% | 27 |
-| Plastic bag / film | 26.6% | 40 |
-| Paper cup / tissue | 16.3% | 11 |
-| Glass | 14.2% | 14 |
-| Drink carton (milk/juice) | 13.6% | 9 |
-| Sachet / multilayer pack | 12.9% | 27 |
-| Paper / cardboard | 12.7% | 27 |
-| Plastic cup | 12.6% | 15 |
-| Plastic cap | 12.3% | 29 |
-| Other plastic (tubs, straws, cutlery) | 11.6% | 58 |
-| Styrofoam | 8.5% | 8 |
-| Cigarette butt | 2.1% | 70 |
+| Can / metal | 57.4% | 33 |
+| Plastic bottle | 46.1% | 27 |
+| Drink carton (milk/juice) | 31.6% | 9 |
+| Plastic bag / film | 30.2% | 40 |
+| Glass | 27.9% | 14 |
+| Paper cup / tissue | 19.6% | 11 |
+| Plastic cup | 19.5% | 15 |
+| Styrofoam | 19.3% | 8 |
+| Plastic cap | 17.7% | 29 |
+| Sachet / multilayer pack | 14.9% | 27 |
+| Other plastic (tubs, straws, cutlery) | 11.9% | 58 |
+| Paper / cardboard | 11.4% | 27 |
+| Cigarette butt | 2.5% | 70 |
 
 </details>
 

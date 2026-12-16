@@ -10,6 +10,11 @@ import taxonomy from '../src/taxonomy.json'
 const CATEGORIES = taxonomy.ledger_categories.map((c) => c.key)
 const MAX_BYTES = 900_000
 const hits = new Map<string, number[]>()
+// Only the app itself may call this (a script can still fake the header: this stops casual reuse, not a determined one).
+const ORIGINS = [/^https:\/\/pilah-iota\.vercel\.app$/, /^https:\/\/pilah-[a-z0-9-]+-nurettebayosas-projects\.vercel\.app$/, /^http:\/\/localhost:\d+$/]
+// A ceiling per warm instance per day, so one visitor can't spend the whole free Gemini quota.
+const DAILY_CAP = 300
+let day = '', served = 0
 
 const SYSTEM = `Kamu membantu petugas bank sampah di Indonesia memilah sampah dari foto.
 Kategori yang boleh dipakai (key): ${CATEGORIES.join(', ')}.
@@ -54,6 +59,11 @@ export default async function handler(req: Request): Promise<Response> {
     return json({ error: 'Body must be JSON {image: dataURL, lang?: "id"|"en"}' }, 400)
   }
   const say = (id: string, english: string) => (en ? english : id)
+  const origin = req.headers.get('origin') ?? ''
+  if (!ORIGINS.some((o) => o.test(origin))) return json({ error: 'Forbidden' }, 403)
+  const today = new Date().toISOString().slice(0, 10)
+  if (today !== day) { day = today; served = 0 }
+  if (++served > DAILY_CAP) return json({ error: say('Tanya Pilah sudah dipakai banyak hari ini. Coba lagi besok.', 'Ask Pilah has been used a lot today. Try again tomorrow.') }, 429)
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'anon'
   if (limited(ip)) return json({ error: say('Terlalu sering. Coba lagi sebentar.', 'Too many requests. Try again in a minute.') }, 429)
   const key = process.env.GEMINI_API_KEY
