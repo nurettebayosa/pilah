@@ -20,6 +20,17 @@ The interface is in Bahasa Indonesia and English and switches with one tap.
 
 **Try it:** https://pilah-iota.vercel.app (tap "Explore with demo data") · **Video (2 min):** https://youtu.be/QJsnvtYuDC8
 
+## For judges: try it in one minute
+
+No account, no key. Works on a phone or a laptop.
+
+1. Open https://pilah-iota.vercel.app and tap **Explore with demo data** (a fictional unit with 24 members, marked "Demo data" on every screen).
+2. Go to **Reports → Ledger & backup** and tap **1. Change one receipt**. It adds 5 kg to an old record behind the app's back. The ledger status turns red and names the record.
+3. Tap **Restore the original records**, then **2. Change, then rehash all**. The hashes now look right, and the signatures still catch it.
+4. Open **Reports → 6-month** for the report the regulation asks for, built from the same ledger.
+
+What it does not catch is listed in [What this catches, and what it does not](#what-this-catches-and-what-it-does-not).
+
 ## Why it is built this way
 
 | What the sources say | What Pilah does |
