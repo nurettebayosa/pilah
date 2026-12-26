@@ -135,7 +135,7 @@ export function Setor() {
         </div>
         <Button variant="primary" icon={<Check size={22} aria-hidden />} onClick={save} busy={saving} disabled={!canSave}>{t('Simpan setoran', 'Save deposit')}</Button>
         {error && <p className="totalbar-error" role="alert">{error}</p>}
-        {!member && (lines.length > 0) && <p className="totalbar-hint">{t('Pilih nasabah untuk menyimpan.', 'Choose a member to save.')}</p>}
+        {!canSave && !saving && !error && <p className="totalbar-hint">{invalid.length > 0 ? t('Ada berat yang belum benar.', 'One of the weights is not a number.') : !member ? t('Pilih nasabah untuk menyimpan.', 'Choose a member to save.') : t('Ketik paling sedikit satu berat untuk menyimpan.', 'Type at least one weight to save.')}</p>}
       </div>
 
       <Sheet open={!!saved} onClose={finish} title={t('Nota setoran', 'Deposit receipt')} className="nota-sheet">

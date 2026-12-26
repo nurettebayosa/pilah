@@ -88,8 +88,12 @@ export default function Scan() {
   useEffect(() => { draw(canvas.current, frame, boxes, flip) }, [boxes, frame, flip])
 
   const fromFile = async (f: File) => {
-    stop(); setAsk({ busy: false })
-    const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' })
+    stop(); setAsk({ busy: false }); setCamError('')
+    let bmp: ImageBitmap
+    try { bmp = await createImageBitmap(f, { imageOrientation: 'from-image' }) } catch {
+      setCamError(t('Foto ini tidak bisa dibuka di browser ini. Pakai JPEG atau PNG.', 'This browser cannot open that photo. Use a JPEG or PNG.'))
+      return
+    }
     setFrame({ w: bmp.width, h: bmp.height })
     photo.current = bmp
     setBoxes([]); setMs(null)
@@ -104,7 +108,7 @@ export default function Scan() {
     const bmp = photo.current
     if (live || !photoUrl || !bmp || model !== 'ready' || !detector.current) return
     let alive = true
-    detector.current.detect(bmp, bmp.width, bmp.height).then((r) => { if (alive) { setBoxes(r.boxes); setMs(r.ms) } })
+    detector.current.detect(bmp, bmp.width, bmp.height).then((r) => { if (alive) { setBoxes(r.boxes); setMs(r.ms) } }).catch(() => { if (alive) setModel('error') })
     return () => { alive = false }
   }, [photoUrl, model, live])
 
@@ -169,6 +173,7 @@ export default function Scan() {
       {model === 'error' && <p className="notice notice-danger">{t('Model deteksi gagal dimuat di browser ini. Coba Chrome terbaru, atau pakai Tanya Pilah.', 'The detection model failed to load in this browser. Try the latest Chrome, or use Ask Pilah.')}</p>}
       {model === 'loading' && <p className="notice">{t('Menyiapkan model deteksi (sekali saja, sekitar 10 MB)…', 'Preparing the detection model (once only, about 10 MB)…')}</p>}
 
+      {!live && photoUrl && ms !== null && tally.length === 0 && <p className="notice" role="status">{t('Tidak ada barang yang dikenali di foto ini. Coba lebih dekat dengan cahaya terang, atau pakai Tanya Pilah di bawah.', 'Nothing recognised in this photo. Try closer in bright light, or use Ask Pilah below.')}</p>}
       {tally.length > 0 && (
         <section className="block" aria-labelledby="h-found">
           <div className="block-head">
