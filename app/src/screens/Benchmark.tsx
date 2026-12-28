@@ -17,8 +17,8 @@ async function deviceName(): Promise<string> {
 }
 
 /** A camera-sized frame with some structure in it; inference time does not depend on what the picture shows. */
-function testFrame(): OffscreenCanvas {
-  const c = new OffscreenCanvas(1280, 960)
+function testFrame(): HTMLCanvasElement {
+  const c = document.createElement('canvas'); c.width = 1280; c.height = 960
   const g = c.getContext('2d')!
   g.fillStyle = '#8a8f7a'; g.fillRect(0, 0, 1280, 960)
   for (let i = 0; i < 40; i++) {

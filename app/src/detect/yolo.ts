@@ -116,7 +116,9 @@ export async function loadDetector(modelUrl: string, nc: number, size = 640, min
     try { localStorage.setItem(key, JSON.stringify({ ep: backend, probe })) } catch { /* private mode */ }
   }
   if (!session) throw new Error('Model gagal dimuat')
-  const canvas = new OffscreenCanvas(size, size)
+  // A plain canvas, not OffscreenCanvas: Safari before 16.4 has no OffscreenCanvas.
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
   const input = new Float32Array(3 * size * size)
 
